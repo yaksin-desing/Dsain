@@ -31,60 +31,6 @@ body.abautmepage {
   overflow: hidden;
 }
 
-.abautmepage {
-  // ---------- Mixins ----------
-  @mixin blur($px: 8px) {
-    backdrop-filter: blur($px);
-    -webkit-backdrop-filter: blur($px);
-  }
-
-  @mixin cover {
-    position: absolute;
-    inset: 0;
-  }
-
-  @mixin center-flex($dir: row) {
-    display: flex;
-    flex-direction: $dir;
-    align-items: center;
-    justify-content: center;
-  }
-
-  // ---------- Contenedor de secciones: cada una mide 100vh × 100vw ----------
-  .contenedorproyectos {
-    width: 100vw;
-    height: 100vh;
-    overflow: hidden; // solo se mueve por código (scrollIntoView)
-
-    > section {
-      position: relative;
-      width: 100vw;
-      height: 100vh;
-    }
-  }
-
-  // los textos animados arrancan ocultos y scroll-about.js los revela al entrar en pantalla
-  .animar-texto {
-    visibility: hidden;
-  }
-
-  // ---------- Secciones 2–7 (contenido de ejemplo: reemplázalo por el tuyo) ----------
-  .seccion_extra {
-    @include center-flex;
-    background: white;
-    color: $colorp;
-
-    h2 {
-      margin: 0;
-      font-size: clamp(32px, 6vw, 96px);
-    }
-  }
-
-  .seccionuno {
-    background: rgb(254, 255, 254);
-    width: 100vw;
-    height: 100vh;
-
     .barra_nav {
       z-index: 1000;
       position: fixed;
@@ -602,6 +548,105 @@ body.abautmepage {
       }
     }
 
+.abautmepage {
+  #progress-container {
+    position: fixed;
+    top: 50%;
+    right: 2vw;
+    width: 3px;
+    height: 25vh;
+    background: $fondoboto;
+    transform: translateY(-50%);
+    border-radius: 100px;
+    overflow: hidden;
+    z-index: 1000;
+
+    /* "Thumb" que crece con el scroll */
+    #progress-bar {
+      border-radius: 1000px;
+      height: 0%;
+      width: 100%;
+      background: $colorp;
+      transition: height 0.9s cubic-bezier(0.45, 0, 0.55, 1);
+    }
+  }
+
+  // ---------- Retícula fija (entre secciones 2 y 3) ----------
+  .reticula-svg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    z-index: 10;
+    pointer-events: none;
+    overflow: visible;
+    opacity: 0; // el JS la muestra en las secciones 2 y 3
+
+    .linea-guia {
+      fill: none;
+      stroke: #0048ff;
+      stroke-width: 1;
+      stroke-dasharray: 2 2;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .punto-guia {
+      fill: #0048ff;
+      stroke: #fff;
+      stroke-width: 3px;
+      r: 4px; // 2.5 (azul visible) + 1.5 (mitad del borde de 3px)
+    }
+  }
+
+  // ---------- Mixins ----------
+  @mixin blur($px: 8px) {
+    backdrop-filter: blur($px);
+    -webkit-backdrop-filter: blur($px);
+  }
+
+  @mixin cover {
+    position: absolute;
+    inset: 0;
+  }
+
+  @mixin center-flex($dir: row) {
+    display: flex;
+    flex-direction: $dir;
+    align-items: center;
+    justify-content: center;
+  }
+
+  // ---------- Contenedor de secciones: cada una mide 100vh × 100vw ----------
+  .contenedorproyectos {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden; // solo se mueve por código (scrollIntoView)
+    background: #fff;
+    > section {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+  }
+
+  // los textos animados arrancan ocultos y scroll-about.js los revela al entrar en pantalla
+  .animar-texto,
+  [data-aparecer] {
+    visibility: hidden;
+  }
+
+  .seccion_extra {
+  }
+
+  .seccionuno {
+    background: rgb(254, 255, 254);
+    width: 100vw;
+    height: 100vh;
+
+
+
     // ---------- Visor ----------
     #escena3d {
       position: relative;
@@ -650,29 +695,8 @@ body.abautmepage {
     color: $colorp;
     overflow: hidden;
     isolation: isolate;
+        z-index: 10;
 
-    .reticula-svg {
-      position: absolute;
-      inset: 0;
-      display: block;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      pointer-events: none;
-      overflow: visible;
-
-      .linea-guia {
-        fill: none;
-        stroke: #0048ff;
-        stroke-width: 1;
-        stroke-dasharray: 2 2;
-        vector-effect: non-scaling-stroke;
-      }
-
-      .punto-guia {
-        fill: #0048ff;
-      }
-    }
     .title {
       width: 100%;
       padding: 0 25vw;
@@ -695,17 +719,371 @@ body.abautmepage {
         width: 270px; /* ancho del párrafo */
         margin: 0;
         transform-origin: 0 0; /* gira desde el punto de anclaje */
-          -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
         pointer-events: none;
-        font-size: 1vw;
+        font-size: 0.9vw;
         text-align: right;
         font-family: "light";
         letter-spacing: 0.05em;
-
       }
     }
   }
+
+  #section_tres {
+    @include center-flex;
+    background: white;
+    color: $colorp;
+        z-index: 10;
+
+    .contenido-central {
+      display: flex;
+      flex-direction: row;
+      align-items: stretch; // las dos columnas miden lo mismo de alto
+      gap: 0.8vw;
+      width: 67vw;
+      height: 66vh; // tamaño propio: la retícula lo usa como referencia
+      text-align: left; // antes estaba en center
+
+      /* ---- columna de la foto ---- */
+      .cont_imagensecciondos {
+        position: relative;
+        flex: 0 0 38%; // ancho de la columna de la foto
+        height: 100%;
+        overflow: hidden;
+
+        img {
+          display: block;
+          width: 100%;
+          height: 100%; // llena el alto de la caja
+          object-fit: cover; // recorta lo que sobre, sin deformar
+          object-position: center top;
+        }
+      }
+    }
+
+    /* ---- columna de texto ---- */
+    .cont_parrafossecciondos {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+
+      h2 {
+        margin: 0;
+        font-family: "bold";
+        font-size: 3vw;
+        line-height: 1;
+        text-align: left;
+        color: $colorp;
+      }
+
+      p {
+        margin: 0 0 1.2em;
+        font-family: "light";
+        font-size: 1.1vw;
+        line-height: 1;
+        color: $colorp;
+
+        strong {
+          font-family: "Medium";
+          font-weight: normal;
+        }
+      }
+
+      p:last-child {
+        margin-bottom: 0;
+      }
+    }
+  }
+
+  // las secciones del tubo son transparentes: se ve la capa fija del canvas
+  .seccion_extra.seccion_tubo {
+    background: transparent;
+  }
+
+  .seccion_tubo {
+    // capa fija compartida por las 4 secciones; el JS controla su opacidad
+    .escena-tubo {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+    }
+
+    // la cara frontal ocupa exactamente esta caja, siempre centrada
+    .contenido-tubo {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      height: 60vh;
+      width: calc(60vh * 297 / 456);
+    }
+  }
+
+  // ---------- cinta infinita ----------
+  .cinta-infinita {
+  position: fixed;   // antes: absolute
+  z-index: 1;        // antes: 0
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 18vh;
+  margin-top: -9vh;overflow: hidden;
+    display: flex;
+    align-items: center;
+    background: #fff;
+    pointer-events: none;
+    clip-path: inset(50% 0% 50% 0%); // cerrada: el JS la abre
+    z-index: 0;
+
+    .cinta-pista {
+      flex: none;
+      display: flex;
+      width: max-content;
+      will-change: transform;
+      animation: cinta-mover var(--dur, 30s) linear infinite;
+    }
+
+    .cinta-grupo {
+      display: flex;
+      flex: none;
+    }
+
+    .cinta-item {
+      display: flex;
+      align-items: center;
+      flex: none;
+      gap: 3vw;
+      margin-right: 3vw; // usa margin y no gap entre grupos: así el bucle no salta
+    }
+
+    .cinta-palabra {
+      font-family: "bold";
+      font-size: 9vh;
+      line-height: 1;
+      white-space: nowrap;
+      color: $colorp;
+    }
+
+    .cinta-imagen {
+      display: block;
+      height: 12vh;
+      width: auto;
+      border-radius: 1vh;
+    }
+  }
+
+  @keyframes cinta-mover {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+    #section_once {
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      justify-content: start;
+      align-items: start;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+
+      canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100% !important;
+        height: 100% !important;
+      }
+
+      .cont_footer {
+        z-index: 1;
+        background: transparent;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        padding: 3.7vw;
+
+        .contenedor_uno {
+          display: flex;
+          flex-direction: row;
+          width: 100%;
+          height: 50vh;
+          .conten_uno {
+            display: flex;
+            flex-direction: column;
+            width: 57%;
+
+            h2 {
+              width: 100%;
+              padding-bottom: 4vh;
+              font-family: "Regular";
+              font-size: 2.2vw;
+              font-stretch: normal;
+              font-style: normal;
+              line-height: 1;
+              letter-spacing: 0.25px;
+              text-align: left;
+              color: white;
+            }
+
+            .boton_contact {
+              width: min-content;
+              display: flex;
+              flex-direction: row;
+              align-items: center;
+              justify-content: center;
+              gap: 10px;
+              padding: 10px 20px 10px 20px;
+              background-color: $fondoboto;
+              border-radius: 30px;
+              font-family: "Medium";
+              font-size: 12px;
+              font-weight: 500;
+              font-stretch: normal;
+              font-style: normal;
+              line-height: normal;
+              letter-spacing: normal;
+              text-align: center;
+              color: $colorp;
+              white-space: nowrap;
+              cursor: pointer;
+              transition: all 0.3s ease;
+
+              &:hover {
+                background-color: #f8faff;
+                transform: scale(1.05);
+                gap: 20px;
+              }
+
+              .texto_boton {
+                text-decoration: none;
+                color: $colorp;
+              }
+
+              img {
+                width: 17px;
+              }
+            }
+          }
+
+          .conten_dos {
+            width: 43%;
+            display: flex;
+            flex-direction: row;
+            gap: 2.5vw;
+
+            .listmenu {
+              list-style: none;
+              display: flex;
+              flex-direction: column;
+
+              p {
+                text-decoration: none;
+                font-family: "light";
+                color: #ffffff;
+                font-size: 0.7vw;
+                margin: 0px 7px;
+              }
+
+              li {
+                margin: 7px 7px;
+
+                a {
+                  display: inline-block; // <- esto es lo que falta
+                  text-decoration: none;
+                  font-size: 1vw;
+                  font-family: "Medium";
+                  color: white;
+                  transition: transform 0.1s ease;
+                  &:hover {
+                    font-family: "Medium";
+                    transform: scale(1.1);
+                    color: #e2dfff;
+                  }
+                }
+              }
+            }
+
+            .social {
+              list-style: none;
+              display: flex;
+              flex-direction: column;
+
+              p {
+                text-decoration: none;
+                opacity: 100%;
+                font-family: "Light";
+                color: #ffffff;
+                font-size: 0.7vw;
+                margin: 0px 7px;
+              }
+
+              .list_social {
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                width: 100%;
+
+                li {
+                  margin: 7px 7px;
+
+                  a {
+                    display: inline-block; // <- esto es lo que falta
+                    text-decoration: none;
+                    opacity: 100%;
+                    font-family: "Medium";
+                    color: #ffffff;
+                    font-size: 1vw;
+                    transition: transform 0.1s ease;
+
+                    &:hover {
+                      font-family: "Medium";
+                      transform: scale(1.1);
+                      color: #e2dfff;
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        .contenedor_dos {
+          display: flex;
+          flex-direction: row;
+          width: 100%;
+
+          .izquierdo {
+            text-align: left;
+            width: 50%;
+            font-size: 0.9vw;
+            font-family: "Regular";
+            color: white;
+          }
+
+          .derecho {
+            text-align: right;
+            width: 50%;
+            font-size: 0.9vw;
+            font-family: "Regular";
+            color: white;
+          }
+        }
+      }
+    }
 }
 
 /* Móvil pequeño */

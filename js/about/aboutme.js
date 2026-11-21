@@ -8,7 +8,7 @@ import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 
 /* Ruta del modelo, relativa a ESTE archivo (js/proyectos/pasillo.js → raíz del proyecto = ../../) */
-const MODEL_URL = new URL('../src/objt/aboutme/techo_longitudinal.glb', import.meta.url).href;
+const MODEL_URL = new URL('../../src/objt/aboutme/techo_longitudinal.glb', import.meta.url).href;
 
 
 
@@ -27,10 +27,10 @@ const QUALITY = 1;       // resolución (pixel ratio)
 const TEXTO_ANCHO = {
   visible: true,                // interruptor: false = no existe en la escena
   palabra: 'DSAIN',
-  fuente: new URL('../src/fonts/false_Semi-bold.json', import.meta.url).href,   // fuente (JSON de three.js)
+  fuente: new URL('../../src/fonts/false_Semi-bold.json', import.meta.url).href,   // fuente (JSON de three.js)
   z: 14.5,                        // posición en el eje Z del mundo (la cámara inicial está en ESCENA_SCROLL.zBase = 19; menor = más lejos)
   desfaseX: 0,                  // mover a los lados (unidades de escena)
-  desfaseY: 0,                  // subir (+) / bajar (−) respecto al centro de la vista de la cámara
+  desfaseY: -0.5,                  // subir (+) / bajar (−) respecto al centro de la vista de la cámara
   ancho: 1,                     // fracción del ancho de la pantalla que ocupa (1 = todo el ancho, 0.8 = 80 %)
   grosor: 0,                    // profundidad de las letras (0 = planas)
   color: '#ffffff',
@@ -139,7 +139,7 @@ const CABEZA = {
   activa: true,                 // false = no se crea nada (ni el botón)
   boton: true,                  // false = sin botón (actívalo desde la consola con pasilloCabeza.activar())
   vistaAutoOcultar: true,       // true = al terminar la calibración el canvas se minimiza solo al botón-icono
-  vistaIcono: '../src/img/iconoscam.svg',               // tu icono personalizado: ruta/URL de una imagen (png, svg, webp…).
+  vistaIcono: '../../src/img/iconoscam.svg',               // tu icono personalizado: ruta/URL de una imagen (png, svg, webp…).
                                 //   Ej: new URL('../src/img/ojo.svg', import.meta.url).href   ('' = icono por defecto)
   vistaIconoSvg: '',            // alternativa: pega aquí el CÓDIGO de tu SVG animado (<svg ...>...</svg>) entre comillas invertidas ` `
   vistaIconoEscala: 70,         // tamaño del dibujo dentro del botón, en % (sube a 80–100 si tu SVG ya trae su propio margen)
@@ -242,7 +242,7 @@ function init() {
   /* ---------- imagen PNG transparente sobre un plano ---------- */
 
   const PNG_URL = new URL(
-    '../src/img/about.png',
+    '../../src/img/about.png',
     import.meta.url
   ).href;
 

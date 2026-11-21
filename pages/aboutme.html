@@ -1,5 +1,5 @@
 <!doctype html>
-<html translate="no">
+<html lang="es" translate="no">
 
 <head>
   <meta charset="UTF-8" />
@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="../style/styles.css" />
   <!-- estilos del visor 3D (compilado desde style/escena3d.scss) -->
   <link rel="stylesheet" href="../style/escena3d.css" />
-  <link rel="icon" type="image/svg" href="../src/img/logo.svg" />
+  <link rel="icon" type="image/svg+xml" href="../src/img/logo.svg" />
   <title>About me 😎</title>
   <script type="importmap">
       {
@@ -176,71 +176,191 @@
       </div>
     </section>
 
-
-
     <!-- SECCIÓN 2 -->
     <section id="section_dos" class="secciondos">
 
-      <svg class="reticula-svg" aria-hidden="true" preserveAspectRatio="none">
-        <g class="grupo-vertical">
-          <line id="linea-v1" class="linea-guia" />
-          <line id="linea-v2" class="linea-guia" />
-        </g>
-
-        <g class="grupo-horizontal">
-          <line id="linea-h1" class="linea-guia" />
-          <line id="linea-h2" class="linea-guia" />
-        </g>
-
-        <g class="grupo-puntos">
-          <circle id="punto-1" class="punto-guia" r="2.5" />
-          <circle id="punto-2" class="punto-guia" r="2.5" />
-          <circle id="punto-3" class="punto-guia" r="2.5" />
-          <circle id="punto-4" class="punto-guia" r="2.5" />
-        </g>
-      </svg>
-
       <div class="title">
-        <p class="animar-texto" data-tipo="palabras" data-delay="1.7" data-ease="power3.out">
-          DISEÑADOR DE EXPERIENCIA POSITIVAS
+        <p class="animar-texto" data-tipo="palabras" data-delay="2.7" data-ease="power3.out" data-salida
+          data-delay-regreso="2.7">
+          DISEÑADOR DE EXPERIENCIAS POSITIVAS
         </p>
 
-        <p class="ancla-linea animar-texto" data-linea="v1" data-posicion="-0.38"
-          data-lado="derecha" data-tipo="palabras" data-delay="0.7" data-giro="0">
-          DISEÑO PARA QUE SE SIENTA, NO PARA QUE SE NOTE.
+        <p class="ancla-linea animar-texto" data-linea="v1" data-posicion="-0.39" data-lado="derecha"
+          data-tipo="palabras" data-delay="2.5" data-giro="0" data-salida data-delay-regreso="2.7">
+          DISEÑO PARA QUE SEA MÁS FÁCIL, PARA QUE SE SIENTA, CON EMPATÍA. DISEÑO PARA TI.
         </p>
       </div>
-
 
     </section>
 
 
     <!-- SECCIÓN 3 -->
-    <section id="section_tres" class="seccion_extra">
-      <h2 class="animar-texto" data-tipo="palabras">Sección 3</h2>
+    <section id="section_tres" class="seccion_tres">
+      <div class="contenido-central">
+        <div class="cont_imagensecciondos" data-aparecer data-delay="3" data-duracion="1.4" data-ease="power2.out"
+          data-salida data-delay-regreso="3">
+          <img src="../src/img/fotoabout.png" alt="Jaksin Sains Vasquez" />
+        </div>
+
+        <div class="cont_parrafossecciondos">
+          <h2 class="animar-texto" data-tipo="palabras" data-delay="2.7" data-salida data-delay-regreso="2.7">
+            DISEÑADOR DE EXPERIENCIAS POSITIVAS
+          </h2>
+          <p class="animar-texto" data-tipo="palabras" data-delay="3" data-stagger="0.03" data-salida
+            data-delay-regreso="2" data-velocidad="0.5">Soy <strong>Jaksin Sains Vasquez</strong>, UX/UI Designer de
+            Barranquilla - Colombia,
+            con <strong>8 años de
+              experiencia</strong> creando interfaces claras y memorables.</p>
+          <p class="animar-texto" data-tipo="palabras" data-delay="3" data-stagger="0.03" data-salida
+            data-delay-regreso="2" data-velocidad="0.5">Combino investigación, UX writing y desarrollo creativo para
+            llevar cada idea del
+            concepto al código. Mi
+            formación en UX research, UX writing y desarrollo web me permite entender a las personas, darle voz al
+            producto y construirlo yo mismo. A eso le sumo el modelado 3D y la ilustración digital, que me ayudan a
+            crear experiencias visuales con identidad propia.</p>
+          <p class="animar-texto" data-tipo="palabras" data-delay="4" data-stagger="0.03" data-salida
+            data-delay-regreso="2" data-velocidad="0.5"> Creo que un buen diseño nace de entender a las personas antes
+            de abrir cualquier
+            herramienta. Si tienes un
+            proyecto en mente, conversemos.</p>
+        </div>
+
+      </div>
     </section>
 
-    <!-- SECCIÓN 4 -->
-    <section id="section_cuatro" class="seccion_extra">
-      <h2 class="animar-texto" data-tipo="palabras">Sección 4</h2>
+    <!-- SECCIÓN 4 (tubo cara 0 + cinta infinita) -->
+    <section id="section_cuatro" class="seccion_extra seccion_tubo" data-tubo-cara="0">
+
+      <!-- capa fija del canvas: el tubo gestiona solo su entrada y salida -->
+      <div class="escena-tubo">
+        <canvas></canvas>
+      </div>
+
+      <!-- velocidad, delay y duración salen de js/about/animaciones.js (ANIM.cinta) -->
+      <div class="cinta-infinita" data-cinta
+        data-palabras="UX/UI-DESIGNER|UX-RESEARCH|UX-WRITING|DEV-CREATIVE">
+        <div class="cinta-pista">
+          <div class="cinta-grupo">
+            <span class="cinta-item">
+              <span class="cinta-palabra">DSAIN</span>
+              <img class="cinta-imagen" alt="" src="../src/img/star.svg" width="120" height="120" />
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- caja de referencia: la retícula la rodea y la cara frontal tiene su tamaño -->
+      <div class="contenido-tubo" data-marco data-marco-margen="10"></div>
+
     </section>
 
-    <!-- SECCIÓN 5 -->
-    <section id="section_cinco" class="seccion_extra">
-      <h2 class="animar-texto" data-tipo="palabras">Sección 5</h2>
+    <!-- SECCIÓN 5 (tubo cara 1) -->
+    <section id="section_cinco" class="seccion_extra seccion_tubo" data-tubo-cara="1"></section>
+
+    <!-- SECCIÓN 6 (tubo cara 2) -->
+    <section id="section_seis" class="seccion_extra seccion_tubo" data-tubo-cara="2"></section>
+
+    <!-- SECCIÓN 7 (tubo cara 3) -->
+    <section id="section_siete" class="seccion_extra seccion_tubo" data-tubo-cara="3"></section>
+
+    <!-- SECCIÓN 8: footer -->
+    <section id="section_once">
+      <footer class="cont_footer">
+        <div class="contenedor_uno">
+          <div class="conten_uno">
+            <h2 data-i18n="footer-cta">
+              SOY EL EXPERTO EN EXPERIENCIAS POSITIVAS QUE ESTAS BUSCANDO
+            </h2>
+            <!-- botón call to action -->
+            <div class="boton_contact cursor-scale magnetic-button" data-strength="0.7" data-text-strength="0.2">
+              <a class="texto_boton" target="_blank" rel="noopener noreferrer"
+                href="https://yaksin-desing.github.io/samycosmetics/">
+                <p class="magnetic-text" data-i18n="cta-talk">Talk me</p>
+              </a>
+              <img src="../src/img/flechabotoncontactazul.svg" alt="" />
+            </div>
+          </div>
+
+          <!-- ------ -->
+
+          <div class="conten_dos">
+            <ul class="social">
+              <p data-i18n="social-title">Social</p>
+              <div class="list_social">
+                <li>
+                  <a class="cursor-scale animated-text" data-delay="0.1" href="#home" translate="no">Whatsapp</a>
+                </li>
+                <li>
+                  <a class="cursor-scale animated-text" data-delay="0.1" href="#about" translate="no">Gmail</a>
+                </li>
+                <li>
+                  <a class="cursor-scale animated-text" data-delay="0.1" href="#services" translate="no">Instagram</a>
+                </li>
+                <li>
+                  <a class="cursor-scale animated-text" data-delay="0.1" href="#contact" translate="no">Facebook</a>
+                </li>
+              </div>
+            </ul>
+            <ul class="listmenu">
+              <p data-i18n="menu-title">Menu</p>
+              <li>
+                <a class="cursor-scale animated-text" href="../index.html" data-delay="0.1"
+                  data-i18n="nav-home">Home</a>
+              </li>
+              <li>
+                <a class="cursor-scale animated-text" href="#about" data-delay="0.1" data-i18n="nav-blogs">Blogs</a>
+              </li>
+              <li>
+                <a class="cursor-scale animated-text" href="#services" data-delay="0.1" data-i18n="nav-works">Works</a>
+              </li>
+              <li>
+                <a class="cursor-scale animated-text" href="#contact" data-delay="0.1" data-i18n="nav-about">About
+                  me</a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="contenedor_dos">
+          <p class="izquierdo notranslate" translate="no">
+            Made by Dsain © 2025
+          </p>
+          <p class="derecho notranslate" translate="no">By yaksin sain</p>
+        </div>
+      </footer>
     </section>
 
-    <!-- SECCIÓN 6 -->
-    <section id="section_seis" class="seccion_extra">
-      <h2 class="animar-texto" data-tipo="palabras">Sección 6</h2>
-    </section>
-
-    <!-- SECCIÓN 7 -->
-    <section id="section_siete" class="seccion_extra">
-      <h2 class="animar-texto" data-tipo="palabras">Sección 7</h2>
-    </section>
   </main>
 
+
+  <div id="progress-container">
+    <div id="progress-bar"></div>
+  </div>
+
+  <!-- RETÍCULA FIJA: fuera de <main> para que no se mueva con el scroll -->
+  <svg class="reticula-svg" aria-hidden="true" preserveAspectRatio="none">
+    <g class="grupo-vertical">
+      <path id="linea-v1" class="linea-guia" />
+      <path id="linea-v2" class="linea-guia" />
+    </g>
+
+    <g class="grupo-horizontal">
+      <path id="linea-h1" class="linea-guia" />
+      <path id="linea-h2" class="linea-guia" />
+    </g>
+
+    <g class="grupo-puntos">
+      <circle id="punto-1" class="punto-guia" />
+      <circle id="punto-2" class="punto-guia" />
+      <circle id="punto-3" class="punto-guia" />
+      <circle id="punto-4" class="punto-guia" />
+    </g>
+  </svg>
+
+  <!-- configuración central de animaciones: script clásico, SIEMPRE antes de los módulos -->
+  <script src="../js/about/animaciones.js"></script>
+
+  <script type="module" src="../js/about/tuboabout.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.0/lottie.min.js"></script>
   <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
@@ -254,14 +374,14 @@
     });
   </script>
   <script type="module" src="../js/script.js"></script>
-  <script type="module" src="../js/aboutme.js"></script>
+  <script type="module" src="../js/about/aboutme.js"></script>
   <script src="../js/barva.js"></script>
   <script type="module" src="../js/piedepagina.js"></script>
   <script src="../js/magenitboton.js"></script>
   <!-- scroll por secciones de esta página (reemplaza a scroll.js) -->
-  <script type="module" src="../js/scrollabout.js"></script>
+  <script type="module" src="../js/about/scrollabout.js"></script>
   <!-- escena 3D del pasillo -->
-  <script type="module" src="../js/pasillo.js"></script>
+  <script type="module" src="../js/about/aboutme.js"></script>
 </body>
 
 </html>

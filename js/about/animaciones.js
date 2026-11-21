@@ -1,0 +1,167 @@
+/* =========================================================
+   ANIMACIONES — CONFIGURACIÓN CENTRAL (página About me)
+
+   Cargar como script CLÁSICO, antes de los módulos:
+     <script src="../js/animaciones.js"></script>
+
+   Todos los tiempos están en segundos, salvo los marcados (ms).
+   Los índices de sección empiezan en 0:
+     0 = sec 1 (escena)   1 = sec 2   2 = sec 3   3 = sec 4 (tubo cara 0)
+     4 = sec 5            5 = sec 6   6 = sec 7
+
+   Los pares ('3-4') son siempre "menor-mayor" y valen en ambos sentidos.
+   ========================================================= */
+
+(function () {
+
+  const ANIM = {
+
+    /* ---------------------------------------------------
+       1. SCROLL: ritmo del paso entre secciones
+    --------------------------------------------------- */
+    scroll: {
+
+      bloqueoSeccion: 900,      // ms bloqueados tras un scroll con desplazamiento
+      bloqueoEscena: 1400,      // ms bloqueados tras mover la cámara de la escena
+      retardoVuelta: 600,       // ms (regreso en la escena)
+      retardoAuto: 400,         // ms (paso automático de cámara)
+      silencioRueda: 140,       // ms sin rueda para desbloquear
+      umbralRueda: 10,
+      umbralTactil: 50,
+
+      /* pares que cambian de sección sin desplazamiento visible */
+      transicionesSinScroll: ['1-2', '2-3', '3-4', '4-5', '5-6'],
+      retardoSinScroll: 700,    // ms de espera por defecto (salen los textos)
+
+      /* ajuste por par: espera = ms antes de saltar, bloqueo = ms mínimos
+         sin aceptar otro gesto (debe cubrir la animación de la retícula/tubo) */
+      pares: {
+        '1-2': { espera: 700, bloqueo: 2400 },   // sec 2 ↔ sec 3 (abre/cierra marco)
+        '2-3': { espera: 700, bloqueo: 2400 },   // sec 3 ↔ sec 4 (marco del tubo)
+        '3-4': { espera: 0,   bloqueo: 1400 },   // el tubo gira (1.2 s)
+        '4-5': { espera: 0,   bloqueo: 1400 },
+        '5-6': { espera: 0,   bloqueo: 1400 }
+      }
+    },
+
+    /* ---------------------------------------------------
+       2. RETÍCULA (líneas)
+    --------------------------------------------------- */
+    reticula: {
+
+      ease: 'power2.inOut',
+      fade: 0.4,                // aparición / desaparición del SVG al cambiar de sección
+      aceleracionIntro: 3,      // si se salta la intro, corre x3
+
+      /* intro de la sección 2 (tres movimientos seguidos) */
+      intro: [
+        { duracion: 1,   objetivos: {
+            v1: { angulo: 0,   desplazamiento: -0.05 },
+            v2: { angulo: 0,   desplazamiento:  0.05 },
+            h1: { angulo: 90,  desplazamiento:  0.05 },
+            h2: { angulo: 90,  desplazamiento: -0.05 } } },
+        { duracion: 1.2, objetivos: {
+            v1: { angulo: 90,  desplazamiento: -0.167 },
+            v2: { angulo: 90,  desplazamiento:  0.167 },
+            h1: { angulo: 180, desplazamiento: -0.334 },
+            h2: { angulo: 180, desplazamiento:  0.334 } } },
+        { duracion: 1.2, objetivos: {
+            v1: { angulo: 180, desplazamiento: -0.3 },
+            v2: { angulo: 180, desplazamiento:  0.3 },
+            h1: { angulo: 270, desplazamiento: -0.27 },
+            h2: { angulo: 270, desplazamiento:  0.27 } } }
+      ],
+
+      /* marco alrededor de una caja (secciones 3 y 4) */
+      margenMarco: 28,          // px entre líneas y caja
+      colapso:  { espera: 0.35, duracion: 1.4, ease: 'power2.inOut' },   // fase 1: se cierran en cruz
+      apertura: { hueco: 0.15,  duracion: 1.8, ease: 'power3.inOut' },   // fase 2: se abren al marco
+
+      /* volver del marco a la intro (de la sec 3 a la sec 2) */
+      volver: { colapso: 1.1, apertura: 1.8, hueco: 0.1 },
+
+      /* líneas horizontales hacia la cinta y desvanecido de la cuadrícula */
+      cinta: {
+        mover:   { duracion: 1.2, ease: 'power3.inOut' },
+        ocultar: { espera: 0.3, duracion: 0.6 }
+      }
+    },
+
+    /* ---------------------------------------------------
+       3. TUBO
+    --------------------------------------------------- */
+    tubo: {
+
+      /* entra cuando la retícula emite 'reticula:marco-listo'.
+         respaldo = segundos máximos de espera si ese evento no llega */
+      entrada: { duracion: 1.4, ease: 'power3.out', giro: 60, escala: 0.9, respaldo: 6 },
+
+      /* sale al abandonar el grupo de secciones del tubo */
+      salida:  { duracion: 0.6, ease: 'power2.in', giro: -40, escala: 0.94 },
+
+      /* giro de una cara a la siguiente */
+      giro:    { duracion: 1.2, ease: 'power3.inOut' }
+    },
+
+    /* ---------------------------------------------------
+       4. CINTA INFINITA
+    --------------------------------------------------- */
+    cinta: {
+
+      visiblesEn: [2, 3, 4, 5, 6],   // fuera de estas secciones: visibility hidden
+      velocidad: 110,                // px por segundo
+
+      apertura: { delay: 0.1, duracion: 0.9, ease: 'power3.inOut' },
+      cierre:   { duracion: 0.6, ease: 'power2.in', ocultarTras: 0.7 },   // ocultarTras en ms
+
+      /* cambio de palabra al girar el tubo */
+      palabra: {
+        salida:  { duracion: 0.35, ease: 'power2.in',  stagger: 0.02, y: -160 },
+        entrada: { duracion: 0.5,  ease: 'power3.out', stagger: 0.02, y: 160 }
+      }
+    },
+
+    /* ---------------------------------------------------
+       5. TEXTOS Y LOGO
+    --------------------------------------------------- */
+    textos: {
+
+      /* entrada por defecto (se puede pisar con data-* en el HTML) */
+      defecto: { tipo: 'letras', velocidad: 0.3, delay: 0, stagger: 0.05, distancia: 30, ease: 'back.out(1.7)' },
+
+      /* salida de los elementos con data-salida */
+      salida: { ease: 'power2.in', staggerMax: 0.04 },
+      regreso: { delay: 0.3 }          // espera por defecto al volver a entrar
+    },
+
+    logo: {
+      selector: '.logo img',
+      desde: 2,
+      alternativo: '../src/img/logoazul.svg',
+      fade: 0.25
+    }
+  };
+
+  /* ---------------------------------------------------
+     TIEMPOS DERIVADOS (solo lectura, para ajustar los
+     data-delay del HTML sin hacer cuentas)
+  --------------------------------------------------- */
+  const R = ANIM.reticula;
+
+  ANIM.tiempos = {
+    intro: R.intro.reduce((s, p) => s + p.duracion, 0),
+    marco: R.colapso.espera + R.colapso.duracion + R.apertura.hueco + R.apertura.duracion
+  };
+
+  ANIM.resumen = function () {
+    const T = ANIM.tiempos;
+    console.table({
+      'intro retícula (sec 2)': T.intro.toFixed(2) + ' s',
+      'marco retícula (sec 3 / 4)': T.marco.toFixed(2) + ' s',
+      'los textos de la sec 3 deberían entrar a partir de': (ANIM.scroll.pares['1-2'].espera / 1000 + T.marco).toFixed(2) + ' s'
+    });
+  };
+
+  window.ANIM = ANIM;
+
+})();
