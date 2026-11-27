@@ -106,39 +106,59 @@ if (!A) {
 
     /* ---- logo de la barra ---- */
 
-    const logoEl = CFG.logo ? document.querySelector(CFG.logo.selector) : null;
-    const logoOriginal = logoEl ? logoEl.getAttribute('src') : '';
+    /* ---- logo de la barra ---- */
 
-    let logoAlternativo = false;
-    let logoTimer = null;
+const logoEl = CFG.logo ? document.querySelector(CFG.logo.selector) : null;
+const logoOriginal = logoEl ? logoEl.getAttribute('src') : '';
 
-    if (logoEl && CFG.logo.alternativo) {
-      const pre = new Image();
-      pre.src = CFG.logo.alternativo;             // precarga para que el cambio sea inmediato
-    }
+let logoActual = logoOriginal;
+let logoTimer = null;
 
-    function cambiarLogo(indiceSeccion) {
+/* precarga todos los logos para que el cambio sea inmediato */
+if (logoEl) {
+  [CFG.logo.alternativo, ...Object.values(CFG.logo.porSeccion || {})]
+    .filter(Boolean)
+    .forEach((url) => { const pre = new Image(); pre.src = url; });
+}
 
-      if (!logoEl) return;
+/* qué logo corresponde a cada sección (porSeccion tiene prioridad) */
+function srcLogoPara(indiceSeccion) {
 
-      const quiere = indiceSeccion + 1 >= CFG.logo.desde;
+  const L = CFG.logo;
 
-      if (quiere === logoAlternativo) return;
+  if (L.porSeccion && L.porSeccion[indiceSeccion]) return L.porSeccion[indiceSeccion];
 
-      logoAlternativo = quiere;
+  return (indiceSeccion + 1 >= L.desde && L.alternativo) ? L.alternativo : logoOriginal;
+}
 
-      clearTimeout(logoTimer);
+function cambiarLogo(indiceSeccion) {
 
-      const d = CFG.logo.fade;
+  if (!logoEl) return;
 
-      logoEl.style.transition = 'opacity ' + d + 's ease';
-      logoEl.style.opacity = '0';
+  const destino = srcLogoPara(indiceSeccion);
 
-      logoTimer = setTimeout(() => {
-        logoEl.setAttribute('src', logoAlternativo ? CFG.logo.alternativo : logoOriginal);
-        logoEl.style.opacity = '1';
-      }, d * 1000);
-    }
+  if (destino === logoActual) return;
+
+  logoActual = destino;
+
+  clearTimeout(logoTimer);
+
+  const d = CFG.logo.fade;
+
+  logoEl.style.transition = 'opacity ' + d + 's ease';
+  logoEl.style.opacity = '0';
+
+  logoTimer = setTimeout(() => {
+    logoEl.setAttribute('src', destino);
+    logoEl.style.opacity = '1';
+  }, d * 700);
+}
+
+/* clase nav-fondo en <body>: activa los colores de la barra definidos en el SCSS */
+function marcarNav(indiceSeccion) {
+  const lista = (A.nav && A.nav.fondoEn) || [];
+  document.body.classList.toggle('nav-fondo', lista.includes(indiceSeccion));
+}
 
     function ir(n) {
 
@@ -239,6 +259,7 @@ if (!A) {
 
       barraNav(secs[p.seccion].id);
       cambiarLogo(p.seccion);
+      marcarNav(p.seccion);      // <- nueva
 
       window.dispatchEvent(
         new CustomEvent('secciones:cambio', {

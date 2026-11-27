@@ -181,12 +181,12 @@
 
       <div class="title">
         <p class="animar-texto" data-tipo="palabras" data-delay="2.7" data-ease="power3.out" data-salida
-          data-delay-regreso="2.7">
+          data-delay-regreso="0.7">
           DISEÑADOR DE EXPERIENCIAS POSITIVAS
         </p>
 
         <p class="ancla-linea animar-texto" data-linea="v1" data-posicion="-0.39" data-lado="derecha"
-          data-tipo="palabras" data-delay="2.5" data-giro="0" data-salida data-delay-regreso="2.7">
+          data-tipo="palabras" data-delay="2.5" data-giro="0" data-salida data-delay-regreso="0.7">
           DISEÑO PARA QUE SEA MÁS FÁCIL, PARA QUE SE SIENTA, CON EMPATÍA. DISEÑO PARA TI.
         </p>
       </div>
@@ -237,8 +237,7 @@
       </div>
 
       <!-- velocidad, delay y duración salen de js/about/animaciones.js (ANIM.cinta) -->
-      <div class="cinta-infinita" data-cinta
-        data-palabras="UX/UI-DESIGNER|UX-RESEARCH|UX-WRITING|DEV-CREATIVE">
+      <div class="cinta-infinita" data-cinta data-palabras="UX/UI-DESIGNER|UX-RESEARCH|UX-WRITING|DEV-CREATIVE">
         <div class="cinta-pista">
           <div class="cinta-grupo">
             <span class="cinta-item">
@@ -263,7 +262,17 @@
     <!-- SECCIÓN 7 (tubo cara 3) -->
     <section id="section_siete" class="seccion_extra seccion_tubo" data-tubo-cara="3"></section>
 
-    <!-- SECCIÓN 8: footer -->
+
+    <!-- SECCIÓN 8: el último plano del tubo cubre toda la pantalla como fondo -->
+<section id="section_ocho" class="seccion_extra seccion_tubo seccion_fondo"
+  data-tubo-cara="3" data-tubo-expandir data-cristal>
+      <div class="escena-cristal"><canvas></canvas></div>
+      <div class="contenido-fondo">
+        <!-- lo que quieras mostrar encima del plano -->
+      </div>
+    </section>
+
+    <!-- footer -->
     <section id="section_once">
       <footer class="cont_footer">
         <div class="contenedor_uno">
@@ -381,6 +390,7 @@
   <!-- scroll por secciones de esta página (reemplaza a scroll.js) -->
   <script type="module" src="../js/about/scrollabout.js"></script>
   <!-- escena 3D del pasillo -->
+  <script type="module" src="../js/about/cristalabout.js"></script>
   <script type="module" src="../js/about/aboutme.js"></script>
 </body>
 

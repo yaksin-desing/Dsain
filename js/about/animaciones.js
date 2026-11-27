@@ -30,7 +30,7 @@
       umbralTactil: 50,
 
       /* pares que cambian de sección sin desplazamiento visible */
-      transicionesSinScroll: ['1-2', '2-3', '3-4', '4-5', '5-6'],
+      transicionesSinScroll: ['1-2', '2-3', '3-4', '4-5', '5-6', '6-7'],
       retardoSinScroll: 700,    // ms de espera por defecto (salen los textos)
 
       /* ajuste por par: espera = ms antes de saltar, bloqueo = ms mínimos
@@ -38,9 +38,10 @@
       pares: {
         '1-2': { espera: 700, bloqueo: 2400 },   // sec 2 ↔ sec 3 (abre/cierra marco)
         '2-3': { espera: 700, bloqueo: 2400 },   // sec 3 ↔ sec 4 (marco del tubo)
-        '3-4': { espera: 0,   bloqueo: 1400 },   // el tubo gira (1.2 s)
-        '4-5': { espera: 0,   bloqueo: 1400 },
-        '5-6': { espera: 0,   bloqueo: 1400 }
+        '3-4': { espera: 0, bloqueo: 1400 },   // el tubo gira (1.2 s)
+        '4-5': { espera: 0, bloqueo: 1400 },
+        '5-6': { espera: 0, bloqueo: 1400 },
+        '6-7': { espera: 0, bloqueo: 1500 }    // sec 7 ↔ sec 8 (el plano se expande / contrae)
       }
     },
 
@@ -55,34 +56,43 @@
 
       /* intro de la sección 2 (tres movimientos seguidos) */
       intro: [
-        { duracion: 1,   objetivos: {
-            v1: { angulo: 0,   desplazamiento: -0.05 },
-            v2: { angulo: 0,   desplazamiento:  0.05 },
-            h1: { angulo: 90,  desplazamiento:  0.05 },
-            h2: { angulo: 90,  desplazamiento: -0.05 } } },
-        { duracion: 1.2, objetivos: {
-            v1: { angulo: 90,  desplazamiento: -0.167 },
-            v2: { angulo: 90,  desplazamiento:  0.167 },
+        {
+          duracion: 1, objetivos: {
+            v1: { angulo: 0, desplazamiento: -0.05 },
+            v2: { angulo: 0, desplazamiento: 0.05 },
+            h1: { angulo: 90, desplazamiento: 0.05 },
+            h2: { angulo: 90, desplazamiento: -0.05 }
+          }
+        },
+        {
+          duracion: 1.2, objetivos: {
+            v1: { angulo: 90, desplazamiento: -0.167 },
+            v2: { angulo: 90, desplazamiento: 0.167 },
             h1: { angulo: 180, desplazamiento: -0.334 },
-            h2: { angulo: 180, desplazamiento:  0.334 } } },
-        { duracion: 1.2, objetivos: {
+            h2: { angulo: 180, desplazamiento: 0.334 }
+          }
+        },
+        {
+          duracion: 1.2, objetivos: {
             v1: { angulo: 180, desplazamiento: -0.3 },
-            v2: { angulo: 180, desplazamiento:  0.3 },
+            v2: { angulo: 180, desplazamiento: 0.3 },
             h1: { angulo: 270, desplazamiento: -0.27 },
-            h2: { angulo: 270, desplazamiento:  0.27 } } }
+            h2: { angulo: 270, desplazamiento: 0.27 }
+          }
+        }
       ],
 
       /* marco alrededor de una caja (secciones 3 y 4) */
       margenMarco: 28,          // px entre líneas y caja
-      colapso:  { espera: 0.35, duracion: 1.4, ease: 'power2.inOut' },   // fase 1: se cierran en cruz
-      apertura: { hueco: 0.15,  duracion: 1.8, ease: 'power3.inOut' },   // fase 2: se abren al marco
+      colapso: { espera: 0.35, duracion: 1.4, ease: 'power2.inOut' },   // fase 1: se cierran en cruz
+      apertura: { hueco: 0.15, duracion: 1.8, ease: 'power3.inOut' },   // fase 2: se abren al marco
 
       /* volver del marco a la intro (de la sec 3 a la sec 2) */
       volver: { colapso: 1.1, apertura: 1.8, hueco: 0.1 },
 
       /* líneas horizontales hacia la cinta y desvanecido de la cuadrícula */
       cinta: {
-        mover:   { duracion: 1.2, ease: 'power3.inOut' },
+        mover: { duracion: 1.2, ease: 'power3.inOut' },
         ocultar: { espera: 0.3, duracion: 0.6 }
       }
     },
@@ -97,10 +107,23 @@
       entrada: { duracion: 1.4, ease: 'power3.out', giro: 60, escala: 0.9, respaldo: 6 },
 
       /* sale al abandonar el grupo de secciones del tubo */
-      salida:  { duracion: 0.6, ease: 'power2.in', giro: -40, escala: 0.94 },
+      salida: { duracion: 0.6, ease: 'power2.in', giro: -40, escala: 0.94 },
 
       /* giro de una cara a la siguiente */
-      giro:    { duracion: 1.2, ease: 'power3.inOut' }
+      giro: { duracion: 1.2, ease: 'power3.inOut' },
+
+      /* al pasar de la última cara al footer se pausa (conserva cara y giro);
+         al volver, reanuda donde se quedó, sin repetir la entrada */
+      pausa: { duracion: 0.4, ease: 'power2.inOut' },
+      reanudar: { duracion: 0.4, ease: 'power2.out' },
+
+      /* en las secciones con data-tubo-expandir, la cara actual crece hasta
+         cubrir toda la pantalla (fondo). margen > 1 = sobra un poco en los bordes */
+      fondo: {
+        expandir: { duracion: 1.2, ease: 'power3.inOut' },
+        contraer: { duracion: 0.9, ease: 'power3.inOut' },
+        margen: 1.02
+      }
     },
 
     /* ---------------------------------------------------
@@ -112,12 +135,16 @@
       velocidad: 110,                // px por segundo
 
       apertura: { delay: 0.1, duracion: 0.9, ease: 'power3.inOut' },
-      cierre:   { duracion: 0.6, ease: 'power2.in', ocultarTras: 0.7 },   // ocultarTras en ms
+      cierre: { duracion: 0.6, ease: 'power2.in', ocultarTras: 0.7 },   // ocultarTras en ms
+
+      /* al ir al footer se congela (conserva palabra y posición); al volver, sigue donde estaba */
+      pausa: { duracion: 0.4, ease: 'power2.inOut' },
+      reanudar: { duracion: 0.4, ease: 'power2.out' },
 
       /* cambio de palabra al girar el tubo */
       palabra: {
-        salida:  { duracion: 0.35, ease: 'power2.in',  stagger: 0.02, y: -160 },
-        entrada: { duracion: 0.5,  ease: 'power3.out', stagger: 0.02, y: 160 }
+        salida: { duracion: 0.35, ease: 'power2.in', stagger: 0.02, y: -160 },
+        entrada: { duracion: 0.5, ease: 'power3.out', stagger: 0.02, y: 160 }
       }
     },
 
@@ -138,8 +165,17 @@
       selector: '.logo img',
       desde: 2,
       alternativo: '../src/img/logoazul.svg',
-      fade: 0.25
+      fade: 0.25,
+      porSeccion: {
+        7: '../src/img/logoblanco.svg',   // sección 8
+        8: '../src/img/logoblanco.svg'    // footer (también tiene fondo azul/oscuro)
+      }
+    },
+
+    nav: {
+      fondoEn: [7, 8]   // sección 8 + footer
     }
+
   };
 
   /* ---------------------------------------------------

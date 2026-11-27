@@ -4,6 +4,39 @@ body.abautmepage {
   overflow: hidden;
 }
 
+body.nav-fondo .barra_nav .logo img {
+  transition: opacity 0.25s ease;
+}
+body.nav-fondo .barra_nav .cont_menu .boton_contact {
+  background-color: #fff;
+  color: #0004ee;
+}
+body.nav-fondo .barra_nav .cont_menu .boton_contact .texto_boton {
+  color: #0004ee;
+}
+body.nav-fondo .barra_nav .cont_menu .boton_contact img {
+  content: url("../src/img/flechabotoncontactazul.svg");
+}
+body.nav-fondo .barra_nav .cont_menu .boton_contact:hover {
+  background-color: #eff3ff;
+}
+body.nav-fondo .barra_nav .cont_menu .contd_menu .cont_boton_menu {
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6), 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+body.nav-fondo .barra_nav .cont_menu .contd_menu .cont_boton_menu #menu-button {
+  background: #fff;
+}
+body.nav-fondo .barra_nav .cont_menu .contd_menu .cont_boton_menu:hover {
+  box-shadow: 0 0 0 1px #fff, 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.barra_nav .boton_contact,
+.barra_nav .cont_boton_menu,
+.barra_nav #menu-button {
+  transition: background-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease, transform 0.3s ease, gap 0.3s ease;
+}
+
 .barra_nav {
   z-index: 1000;
   position: fixed;
@@ -735,6 +768,24 @@ body.abautmepage {
   to {
     transform: translateX(-50%);
   }
+}
+.abautmepage .seccion_fondo .contenido-fondo {
+  position: relative;
+  z-index: 60;
+  width: 100%;
+  height: 100%;
+}
+.abautmepage .seccion_fondo .escena-cristal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+.abautmepage .seccion_fondo .escena-cristal canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .abautmepage #section_once {
   width: 100%;
