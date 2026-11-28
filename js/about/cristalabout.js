@@ -55,11 +55,25 @@ const DEF = {
 
   /* texto en el fondo (detrás del vidrio: se refracta). Usa la fuente del proyecto */
   texto: {
-    contenido: 'EXPERIENCIA +',
+    contenido: 'LA EXPERIENCIA DEL USUARIO ES LO MIO',
+    mayusculas: true,
+    lineas: 3,              // el párrafo se reparte en este número de líneas, equilibradas y centradas
     color: '#ffffff',
     fuente: 'bold',         // nombre del font-family del proyecto (en el SCSS: font-family: "bold")
-    ancho: 0.8,             // ancho del texto como fracción del ancho de la pantalla
-    y: 0                    // desplazamiento vertical (fracción del alto; positivo = arriba)
+    interlineado: 1.15,     // alto de línea (múltiplo del tamaño de la letra)
+
+    /* tras romperse el cristal, el texto se acuesta sobre el eje X:
+       la base del párrafo se acerca y la cabecera se aleja */
+    angulo: 25,             // grados (positivo = la cabecera se aleja; negativo = se acerca; 0 = recto)
+    giro: { espera: 0, duracion: 0.7 },   // segundos tras romperse
+    y: 0,                   // desplazamiento vertical (fracción del alto; positivo = arriba)
+
+    /* margen a cada lado, como fracción del ancho de la pantalla (0.15 = 15 %).
+       El texto se agranda hasta ocupar justo el ancho que queda libre. */
+    margen: { escritorio: 0.2, tablet: 0.15, movil: 0.10 },
+
+    /* anchos de pantalla (px) que separan móvil / tablet / escritorio */
+    cortes: { movil: 768, tablet: 1024 }
   },
 
   luz: 1.2,                 // luz direccional: solo da brillos al vidrio (el fondo no la recibe)
@@ -299,6 +313,48 @@ function crearEntorno(renderer) {
   return tex;
 }
 
+/* tamaño mínimo (múltiplo de la pantalla) del plano de fondo para que, inclinado `rx` rad sobre el
+   eje X y visto en perspectiva, siga cubriendo toda la pantalla */
+function coberturaX(rx, W, H, D, zf) {
+
+  const base = (D - zf) / D;     // tamaño en el mundo por unidad de pantalla, a la profundidad del pivote
+  const c = Math.cos(rx);
+  const sn = Math.sin(rx);
+
+  const esq = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+
+  for (let a = 1; a <= 4; a += 0.02) {
+
+    const w = a * W * base / 2;
+    const h = a * H * base / 2;
+
+    /* esquinas del plano inclinado, proyectadas a la pantalla (z = 0) */
+    const q = esq.map(([sx, sy]) => {
+      const x = sx * w;
+      const y = sy * h * c;
+      const z = zf + sy * h * sn;
+      const f = D / (D - z);
+      return [x * f, y * f];
+    });
+
+    /* ¿las cuatro esquinas de la pantalla caen dentro del cuadrilátero? */
+    const dentro = esq.every(([sx, sy]) => {
+      const px = sx * W / 2;
+      const py = sy * H / 2;
+      for (let i = 0; i < 4; i++) {
+        const p = q[i];
+        const r = q[(i + 1) % 4];
+        if ((r[0] - p[0]) * (py - p[1]) - (r[1] - p[1]) * (px - p[0]) < 0) return false;
+      }
+      return true;
+    });
+
+    if (dentro) return a;
+  }
+
+  return 4;
+}
+
 function iniciar(cont) {
 
   const secs = [...document.querySelectorAll('.contenedorproyectos > section')];
@@ -395,6 +451,7 @@ function iniciar(cont) {
 
   let texFondo = null;     // textura del fondo (color del tubo + texto)
   let pW = 0, pH = 0;      // tamaño con el que se pintó
+  let F = 1.15;            // cuántas veces mayor que la pantalla es el plano del fondo
 
   let camX = 0, camY = 0;
   const raton = { x: 0, y: 0 };
@@ -482,23 +539,72 @@ function iniciar(cont) {
     if (T && T.contenido) {
 
       const fam = `"${T.fuente}", sans-serif`;
+      const texto = T.mayusculas ? T.contenido.toUpperCase() : T.contenido;
+      const palabras = texto.split(/\s+/).filter(Boolean);
 
+      /* margen según el tamaño de pantalla */
+      const M = T.margen;
+      const vw = window.innerWidth;
+      const margen = vw <= T.cortes.movil ? M.movil : vw <= T.cortes.tablet ? M.tablet : M.escritorio;
+
+      /* el plano del fondo mide F veces la pantalla */
+      const px = cw / (F * W);                      // píxeles de textura por píxel de pantalla
+      const libre = W * (1 - 2 * margen) * px;         // ancho disponible entre márgenes
+
+      /* reparto en N líneas equilibradas (minimiza la línea más ancha) */
       x.font = `100px ${fam}`;
-      const w100 = x.measureText(T.contenido).width || 1;
 
-      /* el plano del fondo mide 1.15 veces la pantalla: de ahí el 1.15 */
-      const fs = 100 * (cw * T.ancho / 1.15) / w100;
+      const cache = new Map();
+      const ancho = (i, j) => {
+        const key = i * 1000 + j;
+        if (!cache.has(key)) cache.set(key, x.measureText(palabras.slice(i, j).join(' ')).width);
+        return cache.get(key);
+      };
+
+      const n = Math.max(1, Math.min(T.lineas, palabras.length));
+      const m = palabras.length;
+
+      const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(Infinity));
+      const cut = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+
+      dp[0][0] = 0;
+
+      for (let k = 1; k <= n; k++) {
+        for (let j = k; j <= m; j++) {
+          for (let i = k - 1; i < j; i++) {
+            const c = Math.max(dp[k - 1][i], ancho(i, j));
+            if (c < dp[k][j]) { dp[k][j] = c; cut[k][j] = i; }
+          }
+        }
+      }
+
+      const lineas = [];
+
+      for (let k = n, j = m; k >= 1; k--) {
+        const i = cut[k][j];
+        lineas.unshift(palabras.slice(i, j).join(' '));
+        j = i;
+      }
+
+      /* tamaño de letra: la línea más ancha ocupa justo el ancho libre (sin pasarse de alto) */
+      let fs = 100 * libre / (dp[n][m] || 1);
+
+      const altoMax = H * 0.85 * px;
+      const bloque = (tam) => (lineas.length - 1) * tam * T.interlineado + tam * 0.72;
+
+      if (bloque(fs) > altoMax) fs *= altoMax / bloque(fs);
 
       x.font = `${fs}px ${fam}`;
       x.fillStyle = T.color;
       x.textAlign = 'center';
       x.textBaseline = 'alphabetic';
 
-      const m = x.measureText(T.contenido);
-      const alto = (m.actualBoundingBoxAscent || fs * 0.7) - (m.actualBoundingBoxDescent || 0);
-      const cy = ch / 2 - T.y * H * cw / (1.15 * W) + alto / 2;
+      const capH = x.measureText('H').actualBoundingBoxAscent || fs * 0.72;
+      const lh = fs * T.interlineado;
+      const alto = (lineas.length - 1) * lh + capH;
+      const cy = ch / 2 - T.y * H * px - alto / 2 + capH;
 
-      x.fillText(T.contenido, cw / 2, cy);
+      lineas.forEach((l, i) => x.fillText(l, cw / 2, cy + i * lh));
     }
 
     const t = new THREE.CanvasTexture(cv);
@@ -541,8 +647,14 @@ function iniciar(cont) {
     camera.updateProjectionMatrix();
 
     /* el plano de fondo cubre todo el encuadre aunque la cámara se mueva (parallax) */
-    const zf = -D * 0.7;
-    const k = (D - zf) / D * 1.15;
+    const zf = -D * 0.9;
+
+    /* con el texto inclinado, el plano debe seguir cubriendo toda la pantalla */
+    const rx = -THREE.MathUtils.degToRad((C.texto && C.texto.angulo) || 0);
+
+    F = 1.15 * coberturaX(rx, W, H, D, zf);
+
+    const k = (D - zf) / D * F;
 
     fondo.position.z = zf;
     fondo.scale.set(W * k, H * k, 1);
@@ -820,6 +932,14 @@ function iniciar(cont) {
       if (C.colision.activa) colisiones();
     }
 
+    /* el fondo (con el texto) se acuesta sobre el eje X tras romperse el cristal */
+    if (roto && C.texto && C.texto.angulo) {
+      const G = C.texto.giro;
+      const p = Math.min(1, Math.max(0, (tRoto - G.espera) / G.duracion));
+
+      fondo.rotation.x = -THREE.MathUtils.degToRad(C.texto.angulo) * (1 - Math.pow(1 - p, 3));
+    }
+
     /* paralaje con el ratón (mueve los reflejos sobre el vidrio) */
     let moviendo = false;
 
@@ -873,6 +993,7 @@ function iniciar(cont) {
 
     roto = false;
     visible = false;
+    fondo.rotation.x = 0;
     panel.visible = true;
     camX = 0;
     camY = 0;

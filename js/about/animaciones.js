@@ -92,7 +92,7 @@
 
       /* líneas horizontales hacia la cinta y desvanecido de la cuadrícula */
       cinta: {
-        mover: { duracion: 1.2, ease: 'power3.inOut' },
+        mover: { duracion: 0.7, ease: 'power3.inOut' },
         ocultar: { espera: 0.3, duracion: 0.6 }
       }
     },
