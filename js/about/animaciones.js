@@ -30,7 +30,7 @@
       umbralTactil: 50,
 
       /* pares que cambian de sección sin desplazamiento visible */
-      transicionesSinScroll: ['1-2', '2-3', '3-4', '4-5', '5-6', '6-7'],
+      transicionesSinScroll: ['1-2', '2-3', '3-4', '4-5', '5-6', '6-7','7-8'],
       retardoSinScroll: 700,    // ms de espera por defecto (salen los textos)
 
       /* ajuste por par: espera = ms antes de saltar, bloqueo = ms mínimos
@@ -41,7 +41,8 @@
         '3-4': { espera: 0, bloqueo: 1400 },   // el tubo gira (1.2 s)
         '4-5': { espera: 0, bloqueo: 1400 },
         '5-6': { espera: 0, bloqueo: 1400 },
-        '6-7': { espera: 0, bloqueo: 1500 }    // sec 7 ↔ sec 8 (el plano se expande / contrae)
+        '6-7': { espera: 0, bloqueo: 1500 },   // sec 7 ↔ sec 8 (el plano se expande / contrae)
+        '7-8': { espera: 0, bloqueo: 2000 } 
       }
     },
 
@@ -93,7 +94,7 @@
       /* líneas horizontales hacia la cinta y desvanecido de la cuadrícula */
       cinta: {
         mover: { duracion: 0.7, ease: 'power3.inOut' },
-        ocultar: { espera: 0.3, duracion: 0.6 }
+        ocultar: { espera: 0.3, duracion: 0.4 }
       }
     },
 
@@ -168,15 +169,29 @@
       fade: 0.25,
       porSeccion: {
         7: '../src/img/logoblanco.svg',   // sección 8
-        8: '../src/img/logoblanco.svg'    // footer (también tiene fondo azul/oscuro)
+        8: '../src/img/logoazul.svg',   // sección 9
+        9: '../src/img/logoblanco.svg'    // footer
       }
     },
 
     nav: {
-      fondoEn: [7, 8]   // sección 8 + footer
+      fondoEn: [7, 8, 9]   // sección 8 + sección 9 + footer
+    },
+
+    /* ---------------------------------------------------
+       6. CRISTAL ROTO + NUBE DE OCTAEDROS (secciones 8 y 9)
+       Todo es opcional: lo que no pongas aquí usa los valores por defecto de cristalabout.js
+    --------------------------------------------------- */
+    cristal: {
+      nube: {
+        cantidad: 90,        // cuántos octaedros
+        radio: 0.22,         // tamaño de la nube (fracción del lado menor)
+        atraccion: 5         // fuerza hacia el centro: más alto = más compacta
+      }
     }
 
   };
+
 
   /* ---------------------------------------------------
      TIEMPOS DERIVADOS (solo lectura, para ajustar los

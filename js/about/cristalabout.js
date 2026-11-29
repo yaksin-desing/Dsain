@@ -1,31 +1,20 @@
 import * as THREE from 'three';
 
 /* =========================================================
-   CRISTAL ROTO (sección 8)
+   CRISTAL ROTO (sección 8) — VERSIÓN CON DEPURACIÓN
 
-   Un cristal limpio y fino (transmisión + refracción + dispersión cromática)
-   del tamaño exacto de la pantalla. Detrás hay un plano de color plano igual
-   al del tubo: así el vidrio lo refracta y lo tiñe.
-
-   SECUENCIA: el cristal permanece oculto mientras el tubo se expande. En el
-   instante en que el tubo cubre la pantalla ('tubo:fondo') aparece el cristal
-   entero durante `entera` segundos y luego se rompe en fragmentos (Voronoi
-   concentrado alrededor del impacto) que flotan casi sin gravedad y chocan
-   entre sí.
-
-   AHORRO DE RECURSOS
-     · Fuera de las secciones 7 y 8 no existe renderer ni bucle: cero consumo.
-     · Sección 7: solo se prepara (se compilan shaders, 1 frame, canvas oculto).
-     · Sección 8 con el cristal entero: solo se dibuja cuando mueves el ratón.
-     · Tras romperse: bucle continuo; se pausa si la pestaña no está visible.
-     · Al salir de 7–8 se detiene todo y el canvas se reduce a 1×1 px.
+   DEPURACIÓN:
+     · Todos los logs salen en consola con el prefijo [cristal].
+     · Abre la página con ?mat al final (aboutme.html?mat) para dibujar las
+       esferas con un material sólido (sin transmisión) y descartar el vidrio.
+     · Para apagar los logs: DBG = false (dentro de iniciar).
 
    Marcado (dentro de la sección 8):
      <section ... data-cristal>
        <div class="escena-cristal"><canvas></canvas></div>
 
-   Eventos: escucha 'secciones:cambio' y 'tubo:fondo'; emite 'cristal:roto'.
-   Consola: cristalAbout.romper() / .reiniciar() / .config
+   Eventos: escucha 'secciones:cambio' y 'tubo:fondo'; emite 'cristal:roto' y 'cristal:nube'.
+   Consola: cristalAbout.romper() / .reiniciar() / .transformar() / .config
    Ajustes en ANIM.cristal (animaciones.js).
    ========================================================= */
 
@@ -37,7 +26,7 @@ const DEF = {
   seccion: '[data-cristal]',
 
   grosor: 0.02,             // grosor del cristal (fracción del lado menor)
-  bisel: { alto: 0.4, segmentos: 6, fragmentos: false },   // fragmentos: false = cantos vivos de vidrio roto   // canto redondeado: curva el vidrio y refracta en los bordes (alto = fracción del grosor)
+  bisel: { alto: 0.4, segmentos: 6, fragmentos: false },
   fov: 30,
   pixelRatioMax: 1.5,
 
@@ -45,64 +34,100 @@ const DEF = {
   color: 0xffffff,
   rugosidad: 0.03,
   ior: 1.5,
-  refraccion: 120,          // grosor óptico en px (como `thickness` de MeshTransmissionMaterial): más = más distorsión
-  dispersion: 6,            // aberración cromática (como `chromaticAberration` de drei); 0 = apagada
+  refraccion: 120,
+  dispersion: 6,
   iridiscencia: 0.2,
-  reflejo: 2,               // intensidad de los reflejos del entorno
+  reflejo: 2,
 
   /* plano de fondo: color plano del tubo, sin luces */
   colorFondo: (A_ANIM.tubo && A_ANIM.tubo.color) || '#0048ff',
 
-  /* texto en el fondo (detrás del vidrio: se refracta). Usa la fuente del proyecto */
+  /* texto en el fondo (detrás del vidrio: se refracta) */
   texto: {
     contenido: 'LA EXPERIENCIA DEL USUARIO ES LO MIO',
     mayusculas: true,
-    lineas: 3,              // el párrafo se reparte en este número de líneas, equilibradas y centradas
+    lineas: 3,
     color: '#ffffff',
-    fuente: 'bold',         // nombre del font-family del proyecto (en el SCSS: font-family: "bold")
-    interlineado: 1.15,     // alto de línea (múltiplo del tamaño de la letra)
+    fuente: 'bold',
+    interlineado: 1.15,
 
-    /* tras romperse el cristal, el texto se acuesta sobre el eje X:
-       la base del párrafo se acerca y la cabecera se aleja */
-    angulo: 25,             // grados (positivo = la cabecera se aleja; negativo = se acerca; 0 = recto)
-    giro: { espera: 0, duracion: 0.7 },   // segundos tras romperse
-    y: 0,                   // desplazamiento vertical (fracción del alto; positivo = arriba)
+    angulo: 25,
+    giro: { espera: 0, duracion: 0.7 },
+    y: 0,
 
-    /* margen a cada lado, como fracción del ancho de la pantalla (0.15 = 15 %).
-       El texto se agranda hasta ocupar justo el ancho que queda libre. */
     margen: { escritorio: 0.2, tablet: 0.15, movil: 0.10 },
-
-    /* anchos de pantalla (px) que separan móvil / tablet / escritorio */
     cortes: { movil: 768, tablet: 1024 }
   },
 
-  luz: 1.2,                 // luz direccional: solo da brillos al vidrio (el fondo no la recibe)
+  /* sección 9: esferas de cristal de color con física de campo de gravedad */
+  nube: {
+    activa: true,
+    colorFondo: '#ffffff',  // color del fondo en la sección 9 (null = mantiene el color del tubo)
+    cantidad: { escritorio: 96, movil: 54 },
+    escala: 1,
+    y: 0,
+    probCristal: 0.55,      // proporción de esferas de cristal; el resto son de plástico (1 = todas de cristal)
+    colores: ['#ffffff', '#f4f7ff', '#dfe9ff', '#bcd2ff', '#8fb3ff', '#5b8cff', '#2f63ff', '#1a44d6', '#0d2a99'],
 
-  /* canto del vidrio: tinte verde-azulado de los lados, como el vidrio real */
+    rugosidad: 0.05,
+    ior: 1.485,
+    refraccion: 60,
+    dispersion: 4,
+    iridiscencia: 0.1,
+    reflejo: 0.7,           // intensidad de los reflejos del entorno en el cristal (antes 2: parecían espejos)
+    especular: 0.6,         // brillo especular del cristal (1 = máximo)
+
+    /* plástico: más rugoso y con barniz suave, reflejos difusos */
+    mate: { rugosidad: 0.38, clearcoat: 0.45, clearcoatRugosidad: 0.3, reflejo: 0.6 },
+
+    /* luz de la sección 9 */
+    luz: 0.45,              // luz direccional (en la sección 8 se usa la luz general)
+    entorno: {              // entorno de reflejos propio de la sección 9: suave y difuso
+      intensidad: 0.35,     // multiplica el brillo de los softboxes (1 = igual que el cristal grande)
+      desenfoque: 0.08,     // desenfoque de los reflejos (0.02 = nítidos, 0.1+ = muy difusos)
+      fondo: 0xaab4dc       // color ambiente del entorno (más claro = esferas más luminosas)
+    },
+
+    fisica: {
+      atraccion: 0.0035,
+      amortiguacion: 0.91,
+      rebotePared: -0.3,
+      reboteSuelo: 0.3,
+      elasticidad: 0.02,
+      choque: 0.28,
+      subpasos: 4,
+      entrada: 2.2,
+      repulsion: { fuerza: 0.05, radio: 4.4, impulso: 3.2, clic: { fuerza: 1.7, radio: 1.4 } }
+    },
+
+    transformacion: { duracion: 0.5, escalonado: 0.35 },
+    ocultarTexto: true
+  },
+
+  luz: 1.2,
+
   canto: { color: 0x8fdcff, distancia: 140, grosor: 150 },
 
-  /* los trozos despejan el centro y buscan las esquinas con suavidad */
-  esquinas: { fuerza: 60, alcance: 0.4 },   // fuerza: px/s² de empuje (0 = apagado); alcance: hasta qué distancia del centro empuja (0..1)
+  esquinas: { fuerza: 77, alcance: 0.5 },
 
-  /* choques entre fragmentos */
   colision: { activa: true, radio: 0.85, rebote: 0.8, zPeso: 0.35 },
 
   /* rotura */
   fragmentos: 70,
-  irregular: 0,             // dentadura de las grietas (fracción del largo de cada arista; 0 = cortes rectos, 0.1 = dentadas)
+  irregular: 0,
   concentracion: 0.7,
   impacto: { x: 0.5, y: 0.45 },
 
   /* tiempos (segundos) */
-  entera: 0.2,              // el cristal entero se ve este tiempo antes de romperse
-  aparicion: 0.04,          // fundido de entrada (casi instantáneo)
-  respaldo: 1.4,            // si no llega 'tubo:fondo', aparece pasado este tiempo desde que entra a la sección 8
-  grieta: 0,                // espera tras romperse antes de que los trozos se muevan
+  entera: 0.2,
+  aparicion: 0.04,
+  respaldo: 1.4,
+  grieta: 0,
 
   explosion: { velocidad: 700, z: 0.6, decaimiento: 2.4, giro: 3.5 },
   deriva: { velocidad: 14, giro: 0.35 },
 
-  parallax: 0.05            // la cámara sigue al ratón (fracción del ancho): mueve los reflejos
+  parallax: 0.05
 };
 
 function mezclar(base, extra) {
@@ -141,7 +166,7 @@ function recortar(poly, nx, ny, c) {
   return out;
 }
 
-/* semillas: parte concentrada alrededor del impacto y parte repartida (trozos grandes en los bordes) */
+/* semillas: parte concentrada alrededor del impacto y parte repartida */
 function generarSemillas(W, H, n, imp, conc, minD) {
 
   const sem = [];
@@ -211,10 +236,7 @@ function areaCentroide(p) {
   return { area, cx: cx / (6 * area), cy: cy / (6 * area) };
 }
 
-/* aristas dentadas: cada arista compartida se parte en 3 tramos con quiebres pequeños.
-   El desplazamiento depende solo de los extremos de la arista, así los dos fragmentos
-   vecinos reciben exactamente la misma grieta y encajan. Las aristas del borde de la
-   pantalla se dejan rectas. */
+/* aristas dentadas (solo si C.irregular > 0) */
 function dentar(poly, W, H, k) {
 
   if (!k) return poly;
@@ -239,13 +261,11 @@ function dentar(poly, W, H, k) {
 
     out.push(p);
 
-    /* arista sobre el borde de la pantalla: recta */
     const bx = Math.abs(p[0] - r[0]) < 0.5 && Math.abs(Math.abs(p[0]) - W / 2) < 0.5;
     const by = Math.abs(p[1] - r[1]) < 0.5 && Math.abs(Math.abs(p[1]) - H / 2) < 0.5;
 
     if (bx || by) continue;
 
-    /* orden canónico de los extremos */
     const dir = (q(p[0]) < q(r[0]) || (q(p[0]) === q(r[0]) && q(p[1]) < q(r[1]))) ? 1 : -1;
     const c0 = dir === 1 ? p : r;
     const c1 = dir === 1 ? r : p;
@@ -276,25 +296,29 @@ function dentar(poly, W, H, k) {
 
 const cont = document.querySelector(C.contenedor);
 
-if (cont) iniciar(cont);
+if (cont) {
+  document.body.appendChild(cont);   // fuera de <main>: fixed real y z-index global
+  iniciar(cont);
+} else {
+  console.error('[cristal] no existe el contenedor', C.contenedor);
+}
 
 /* entorno de estudio: fondo oscuro con softboxes de colores (lo que refleja el vidrio) */
-function crearEntorno(renderer) {
+function crearEntorno(renderer, factor = 1, sigma = 0.02, fondo = 0x141a3a) {
 
   const e = new THREE.Scene();
-  e.background = new THREE.Color(0x141a3a);
+  e.background = new THREE.Color(fondo);
 
   const caja = (w, h, color, inten, px, py, pz) => {
     const m = new THREE.Mesh(
       new THREE.PlaneGeometry(w, h),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(inten), side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(inten * factor), side: THREE.DoubleSide })
     );
     m.position.set(px, py, pz);
     m.lookAt(0, 0, 0);
     e.add(m);
   };
 
-  /* softboxes casi blancos con un toque frío y otro cálido: reflejos limpios */
   caja(6, 10, 0xffffff, 9, -8, 1, 4);
   caja(4, 10, 0xbfeaff, 8, 8, -1, 3);
   caja(14, 2.5, 0xffffff, 10, 0, 8, 2);
@@ -302,10 +326,10 @@ function crearEntorno(renderer) {
   caja(3, 9, 0xc8f4ff, 6, 3, 0, 9);
   caja(2, 9, 0xffffff, 8, 0, 0, 9);
   caja(18, 4, 0x6f7fd0, 2, 0, -7, 6);
-  caja(5, 18, 0xffffff, 14, 9, 3, 0);      // franja alta muy brillante (como el Lightformer del ejemplo)
+  caja(5, 18, 0xffffff, 14, 9, 3, 0);
 
   const pm = new THREE.PMREMGenerator(renderer);
-  const tex = pm.fromScene(e, 0.02).texture;
+  const tex = pm.fromScene(e, sigma).texture;
   pm.dispose();
 
   e.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
@@ -313,11 +337,10 @@ function crearEntorno(renderer) {
   return tex;
 }
 
-/* tamaño mínimo (múltiplo de la pantalla) del plano de fondo para que, inclinado `rx` rad sobre el
-   eje X y visto en perspectiva, siga cubriendo toda la pantalla */
+/* tamaño mínimo del plano de fondo para que, inclinado `rx` rad, siga cubriendo la pantalla */
 function coberturaX(rx, W, H, D, zf) {
 
-  const base = (D - zf) / D;     // tamaño en el mundo por unidad de pantalla, a la profundidad del pivote
+  const base = (D - zf) / D;
   const c = Math.cos(rx);
   const sn = Math.sin(rx);
 
@@ -328,7 +351,6 @@ function coberturaX(rx, W, H, D, zf) {
     const w = a * W * base / 2;
     const h = a * H * base / 2;
 
-    /* esquinas del plano inclinado, proyectadas a la pantalla (z = 0) */
     const q = esq.map(([sx, sy]) => {
       const x = sx * w;
       const y = sy * h * c;
@@ -337,7 +359,6 @@ function coberturaX(rx, W, H, D, zf) {
       return [x * f, y * f];
     });
 
-    /* ¿las cuatro esquinas de la pantalla caen dentro del cuadrilátero? */
     const dentro = esq.every(([sx, sy]) => {
       const px = sx * W / 2;
       const py = sy * H / 2;
@@ -357,6 +378,12 @@ function coberturaX(rx, W, H, D, zf) {
 
 function iniciar(cont) {
 
+  /* ===== DEBUG ===== */
+  const DBG = true;
+  const MAT_TEST = location.search.includes('mat');   // aboutme.html?mat → esferas con material sólido
+  const log = (...a) => DBG && console.log('%c[cristal]', 'color:#0af;font-weight:bold', ...a);
+  let dbgT = 0;
+
   const secs = [...document.querySelectorAll('.contenedorproyectos > section')];
   let idx = secs.findIndex((s) => s.matches(C.seccion));
 
@@ -369,9 +396,18 @@ function iniciar(cont) {
     return;
   }
 
+  log('init', {
+    idx,
+    totalSecciones: secs.length,
+    id: secs[idx] && secs[idx].id,
+    padreContenedor: cont.parentElement.tagName,
+    MAT_TEST,
+    nubeActiva: C.nube.activa
+  });
+
   const canvas = cont.querySelector('canvas') || cont.appendChild(document.createElement('canvas'));
 
-  /* estilos imprescindibles en línea: así funciona aunque el CSS compilado esté desactualizado */
+  /* estilos imprescindibles en línea */
   Object.assign(cont.style, {
     position: 'fixed',
     inset: '0',
@@ -384,7 +420,7 @@ function iniciar(cont) {
 
   Object.assign(canvas.style, { display: 'block', width: '100%', height: '100%' });
 
-  /* ---------- recursos CPU (baratos); la GPU se crea solo al llegar a la sección 7 ---------- */
+  /* ---------- recursos CPU ---------- */
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(C.fov, 1, 1, 10000);
@@ -404,17 +440,17 @@ function iniciar(cont) {
     specularIntensity: 1,
     envMapIntensity: C.reflejo,
     clearcoat: 0,
-    side: THREE.DoubleSide        // como `backside` de drei: dibuja también la cara trasera
+    side: THREE.DoubleSide
   });
 
-  /* lados del vidrio: más gruesos ópticamente y con tinte, como el canto de un vidrio real */
+  /* lados del vidrio */
   const matLado = matCara.clone();
   matLado.thickness = C.canto.grosor;
   matLado.attenuationColor = new THREE.Color(C.canto.color);
   matLado.attenuationDistance = C.canto.distancia;
   matLado.envMapIntensity = C.reflejo * 1.4;
 
-  /* plano de fondo: color plano del tubo, sin recibir luces */
+  /* plano de fondo */
   const fondo = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({ color: new THREE.Color(C.colorFondo), toneMapped: false })
@@ -426,6 +462,33 @@ function iniciar(cont) {
   scene.add(fondo, luz);
 
   const mats = [matCara, matLado];
+
+  /* cristal de color (esferas de la nube) */
+  const matPlastico = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    metalness: 0,
+    roughness: C.nube.rugosidad,
+    transmission: 1,
+    ior: C.nube.ior,
+    thickness: C.nube.refraccion,
+    dispersion: C.nube.dispersion,
+    iridescence: C.nube.iridiscencia,
+    iridescenceIOR: 1.3,
+    iridescenceThicknessRange: [200, 600],
+    specularIntensity: C.nube.especular,
+    envMapIntensity: C.nube.reflejo,
+    side: THREE.FrontSide
+  });
+
+  /* esferas mate */
+  const matMate = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    metalness: 0,
+    roughness: C.nube.mate.rugosidad,
+    clearcoat: C.nube.mate.clearcoat,
+    clearcoatRoughness: C.nube.mate.clearcoatRugosidad,
+    envMapIntensity: C.nube.mate.reflejo
+  });
 
   const panel = new THREE.Mesh(new THREE.BufferGeometry(), mats);
   const grupo = new THREE.Group();
@@ -439,22 +502,36 @@ function iniciar(cont) {
 
   let W = 1, H = 1, D = 1, g = 10;
 
-  let despierto = false;   // hay renderer a tamaño real (secciones 7 y 8)
-  let activo = false;      // la sección 8 está en pantalla
+  let despierto = false;
+  let activo = false;
   let roto = false;
-  let visible = false;     // el cristal entero ya se muestra
+  let visible = false;
   let raf = null;
   let tPrev = 0;
   let tRoto = 0;
 
   let tRespaldo = null, tEvento = null, tReset = null, tSueno = null;
 
-  let texFondo = null;     // textura del fondo (color del tubo + texto)
-  let pW = 0, pH = 0;      // tamaño con el que se pintó
-  let F = 1.15;            // cuántas veces mayor que la pantalla es el plano del fondo
+  let texFondo = null;
+  let pW = 0, pH = 0;
+  let F = 1.15;
+
+  /* esferas de la nube (sección 9) */
+  let enNube = false;
+  let tNube = 0;
+  let vuelta = false;       // esferas → fragmentos en curso (sección 9 → 8)
+  let tVuelta = 0;
+  let nubeMesh = null;
+  let nubeMate = null;
+  let nbAcc = 0, nbPx = 0, nbPy = 0, nbTiene = false;
+  let oct = [];
+  let textoOculto = false;
+  let geoEsfera = null;
+  let envNube = null;       // entorno suave de la sección 9
+  let mxPrev = 0, myPrev = 0, vmx = 0, vmy = 0;
 
   let camX = 0, camY = 0;
-  const raton = { x: 0, y: 0 };
+  const raton = { x: 0, y: 0, hay: false, abajo: false };
 
   /* ---------- GPU: solo al despertar ---------- */
 
@@ -478,8 +555,11 @@ function iniciar(cont) {
     matLado.envMap = env;
     matCara.needsUpdate = true;
     matLado.needsUpdate = true;
+    matPlastico.envMap = env;
+    matPlastico.needsUpdate = true;
+    matMate.envMap = env;
+    matMate.needsUpdate = true;
 
-    /* cuando la fuente del proyecto esté lista, se repinta el texto */
     if (document.fonts && C.texto && C.texto.contenido) {
       document.fonts.load(`100px "${C.texto.fuente}"`, C.texto.contenido).then(() => {
         if (despierto) {
@@ -488,6 +568,8 @@ function iniciar(cont) {
         }
       }).catch(() => {});
     }
+
+    log('renderer montado');
 
     return true;
   }
@@ -517,10 +599,10 @@ function iniciar(cont) {
     panel.geometry.dispose();
     panel.geometry = geo;
 
-    panel.position.z = -(g - bt);      // la cara frontal queda exactamente en z = 0
+    panel.position.z = -(g - bt);
   }
 
-  /* fondo = color plano del tubo + texto blanco, todo en una sola textura opaca (así el vidrio lo refracta) */
+  /* fondo = color plano del tubo + texto blanco, en una sola textura opaca */
   function pintarFondo() {
 
     const T = C.texto;
@@ -533,25 +615,25 @@ function iniciar(cont) {
 
     const x = cv.getContext('2d');
 
-    x.fillStyle = new THREE.Color(C.colorFondo).getStyle();
+    /* en la sección 9 (nube) el fondo cambia al color de C.nube.colorFondo */
+    const bg = (enNube && C.nube.colorFondo) ? C.nube.colorFondo : C.colorFondo;
+
+    x.fillStyle = new THREE.Color(bg).getStyle();
     x.fillRect(0, 0, cw, ch);
 
-    if (T && T.contenido) {
+    if (T && T.contenido && !textoOculto) {
 
       const fam = `"${T.fuente}", sans-serif`;
       const texto = T.mayusculas ? T.contenido.toUpperCase() : T.contenido;
       const palabras = texto.split(/\s+/).filter(Boolean);
 
-      /* margen según el tamaño de pantalla */
       const M = T.margen;
       const vw = window.innerWidth;
       const margen = vw <= T.cortes.movil ? M.movil : vw <= T.cortes.tablet ? M.tablet : M.escritorio;
 
-      /* el plano del fondo mide F veces la pantalla */
-      const px = cw / (F * W);                      // píxeles de textura por píxel de pantalla
-      const libre = W * (1 - 2 * margen) * px;         // ancho disponible entre márgenes
+      const px = cw / (F * W);
+      const libre = W * (1 - 2 * margen) * px;
 
-      /* reparto en N líneas equilibradas (minimiza la línea más ancha) */
       x.font = `100px ${fam}`;
 
       const cache = new Map();
@@ -586,7 +668,6 @@ function iniciar(cont) {
         j = i;
       }
 
-      /* tamaño de letra: la línea más ancha ocupa justo el ancho libre (sin pasarse de alto) */
       let fs = 100 * libre / (dp[n][m] || 1);
 
       const altoMax = H * 0.85 * px;
@@ -646,10 +727,8 @@ function iniciar(cont) {
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
 
-    /* el plano de fondo cubre todo el encuadre aunque la cámara se mueva (parallax) */
     const zf = -D * 0.9;
 
-    /* con el texto inclinado, el plano debe seguir cubriendo toda la pantalla */
     const rx = -THREE.MathUtils.degToRad((C.texto && C.texto.angulo) || 0);
 
     F = 1.15 * coberturaX(rx, W, H, D, zf);
@@ -700,7 +779,6 @@ function iniciar(cont) {
 
       if (C.bisel.fragmentos) {
 
-        /* el bisel no puede ser mayor que el trozo */
         const bs = Math.min(bt, Math.sqrt(Math.abs(area)) * 0.08);
 
         geo = new THREE.ExtrudeGeometry(shape, {
@@ -716,7 +794,6 @@ function iniciar(cont) {
 
       } else {
 
-        /* cantos vivos: corte limpio de vidrio roto */
         geo = new THREE.ExtrudeGeometry(shape, { depth: g, bevelEnabled: false });
         geo.translate(0, 0, -g / 2);
       }
@@ -743,15 +820,14 @@ function iniciar(cont) {
       frag.push({
         mesh,
         t0: C.grieta + (dist / Math.max(W, H)) * 0.25,
-        /* velocidad única: explosión + deriva; el exceso sobre la velocidad de crucero decae */
         v: {
           x: (ux * ca - uy * sa) * sp + dr.x,
           y: (ux * sa + uy * ca) * sp + dr.y,
           z: (Math.random() * 1.4 - 0.5) * E.z * sp + dr.z
         },
-        cr: Math.hypot(dr.x, dr.y, dr.z),                         // velocidad de crucero (deriva lenta)
-        r: Math.sqrt(Math.abs(area) / Math.PI) * C.colision.radio,   // radio de colisión
-        m: Math.abs(area),                                        // masa ∝ área
+        cr: Math.hypot(dr.x, dr.y, dr.z),
+        r: Math.sqrt(Math.abs(area) / Math.PI) * C.colision.radio,
+        m: Math.abs(area),
         wb: { x: rd() * E.giro, y: rd() * E.giro, z: rd() * E.giro },
         w: { x: rd() * F.giro, y: rd() * F.giro, z: rd() * F.giro }
       });
@@ -762,6 +838,7 @@ function iniciar(cont) {
     panel.visible = false;
 
     tRoto = 0;
+    log('romper(): fragmentos', frag.length);
     arrancar();
 
     window.dispatchEvent(new CustomEvent('cristal:roto'));
@@ -782,10 +859,12 @@ function iniciar(cont) {
     cont.style.transition = `opacity ${C.aparicion}s linear`;
     cont.style.opacity = '1';
 
+    log('mostrar(): cristal entero visible');
+
     tEvento = setTimeout(romper, C.entera * 1000);
   }
 
-  /* ---------- bucle: solo corre cuando hace falta ---------- */
+  /* ---------- bucle ---------- */
 
   function rebote(pos, lim, v, eje) {
 
@@ -793,7 +872,7 @@ function iniciar(cont) {
     else if (pos < -lim && v[eje] < 0) v[eje] *= -0.7;
   }
 
-  /* choques elásticos entre fragmentos: esferas aplastadas en z (zPeso) con masa ∝ área */
+  /* choques elásticos entre fragmentos */
   function colisiones() {
 
     const e = C.colision.rebote;
@@ -833,14 +912,13 @@ function iniciar(cont) {
 
         const vn = (b.v.x - a.v.x) * nx + (b.v.y - a.v.y) * ny + (b.v.z - a.v.z) * zp * nz;
 
-        if (vn >= 0) continue;      // ya se están separando
+        if (vn >= 0) continue;
 
         const J = -(1 + e) * vn / (1 / a.m + 1 / b.m);
 
         a.v.x -= J * nx / a.m;  a.v.y -= J * ny / a.m;  a.v.z -= J * nz / a.m / zp;
         b.v.x += J * nx / b.m;  b.v.y += J * ny / b.m;  b.v.z += J * nz / b.m / zp;
 
-        /* el golpe los hace girar */
         const giro = Math.min(3, -vn / 150);
 
         a.wb.x += rd() * giro; a.wb.y += rd() * giro; a.wb.z += rd() * giro;
@@ -849,7 +927,526 @@ function iniciar(cont) {
     }
   }
 
+  /* ---------- sección 9: campo de esferas ---------- */
+
+  const easeOutBack = (t) => 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2);
+  const clamp01 = (t) => Math.max(0, Math.min(1, t));
+  const _m = new THREE.Object3D();
+  const _q = new THREE.Quaternion();
+  const _ax = new THREE.Vector3();
+
+  /* caja de simulación: cámara virtual fov 38 a z = 11 */
+  function cajaNube() {
+    const vh = 2 * Math.tan(THREE.MathUtils.degToRad(19)) * 11;
+    return { vh, vw: vh * W / H, s: H / vh };
+  }
+
+  function crearNube() {
+
+    const N = C.nube;
+    const paleta = N.colores.map((c) => new THREE.Color(c));
+    const { s: U } = cajaNube();
+
+    /* UNA esfera por cada fragmento (si no hubiera fragmentos, usa nube.cantidad) */
+    let n = frag.length;
+
+    if (!n) {
+      const cant = N.cantidad;
+      n = typeof cant === 'number'
+        ? cant
+        : (window.innerWidth < 768 ? cant && cant.movil : cant && cant.escritorio);
+
+      if (!Number.isFinite(n) || n <= 0) n = 96;
+    }
+
+    if (!geoEsfera) geoEsfera = new THREE.SphereGeometry(1, 40, 40);
+
+    const flags = [];
+    let nC = 0, nM = 0;
+
+    for (let i = 0; i < n; i++) {
+      const cris = Math.random() < N.probCristal;
+      flags.push(cris);
+      if (cris) nC++; else nM++;
+    }
+
+    const crear = (mat, cuenta) => {
+      if (!cuenta) return null;
+      const im = new THREE.InstancedMesh(geoEsfera, MAT_TEST ? new THREE.MeshNormalMaterial() : mat, cuenta);
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      im.frustumCulled = false;
+      scene.add(im);
+      return im;
+    };
+
+    nubeMesh = crear(matPlastico, nC);
+    nubeMate = crear(matMate, nM);
+
+    /* tamaños: trozo grande → esfera grande (se reparten según el área del fragmento) */
+    const radios = [];
+
+    for (let i = 0; i < n; i++) {
+      let r;
+      const q = Math.random();
+      if (q < 0.3) r = 0.27 + Math.random() * 0.12;
+      else if (q < 0.8) r = 0.42 + Math.random() * 0.18;
+      else r = 0.66 + Math.random() * 0.21;
+      radios.push(r * N.escala);
+    }
+
+    radios.sort((a, b) => a - b);
+
+    const rDe = new Array(n);
+
+    frag
+      .map((_, i) => i)
+      .sort((a, b) => frag[a].m - frag[b].m)
+      .forEach((fi, k) => { rDe[fi] = radios[k]; });
+
+    oct = [];
+    let iC = 0, iM = 0;
+
+    for (let i = 0; i < n; i++) {
+
+      const r = rDe[i] !== undefined ? rDe[i] : radios[i];
+
+      /* nace exactamente donde está su fragmento, con su giro y parte de su velocidad */
+      const f = frag[i] || null;
+      const p = new THREE.Vector3();
+      const v = new THREE.Vector3();
+      const qi = new THREE.Quaternion();
+
+      if (f) {
+        p.set(f.mesh.position.x / U, f.mesh.position.y / U, f.mesh.position.z / U);
+        v.set(f.v.x / U / 60, f.v.y / U / 60, f.v.z / U / 60).multiplyScalar(0.35);
+        qi.copy(f.mesh.quaternion);
+      } else {
+        p.set(rd() * 3, rd() * 2, 0);
+        qi.setFromEuler(new THREE.Euler(rd() * 3, rd() * 3, rd() * 3));
+      }
+
+      const cris = flags[i];
+      const mesh = cris ? nubeMesh : nubeMate;
+      const idx = cris ? iC++ : iM++;
+
+      mesh.setColorAt(idx, paleta[Math.floor(Math.random() * paleta.length)]);
+
+      oct.push({
+        id: i, p, v, r, m: r * r * r,
+        q: qi,
+        mesh, idx,
+        frag: f,
+        vs: 0,
+        on: false,
+        d: f ? f.dS : Math.random() * N.transformacion.escalonado,   // mismo retraso que su fragmento
+        e: 0
+      });
+    }
+
+    for (const im of [nubeMesh, nubeMate]) {
+      if (im && im.instanceColor) im.instanceColor.needsUpdate = true;
+    }
+
+    nbAcc = 0;
+    nbTiene = false;
+
+    log('nube creada', {
+      esferas: oct.length,
+      fragmentos: frag.length,
+      cristal: nubeMesh ? nubeMesh.count : 0,
+      plastico: nubeMate ? nubeMate.count : 0,
+      hijosEscena: scene.children.length
+    });
+  }
+
+  /* los fragmentos pasan a ser esferas */
+  function transformar() {
+
+    log('transformar() llamado', { enNube, renderer: !!renderer, activo, roto });
+
+    if (enNube) return log('  ✗ salgo: ya está en nube');
+    if (!renderer) return log('  ✗ salgo: no hay renderer');
+    if (!activo) return log('  ✗ salgo: activo = false');
+
+    /* si la vuelta a cristal no había terminado, se cierra antes de crear la nube */
+    if (vuelta) liberarNube();
+
+    if (!roto) {
+      mostrar();
+      romper();
+    }
+
+    if (!roto) return log('  ✗ salgo: no se pudo romper');
+
+    log('  ✓ creando nube, fragmentos:', frag.length);
+
+    /* sección 9: entorno difuso y luz más baja para evitar reflejos tipo espejo */
+    if (!envNube) {
+      const EN = C.nube.entorno;
+      envNube = crearEntorno(renderer, EN.intensidad, EN.desenfoque, EN.fondo);
+    }
+
+    matPlastico.envMap = envNube;
+    matMate.envMap = envNube;
+    matPlastico.needsUpdate = true;
+    matMate.needsUpdate = true;
+    luz.intensity = C.nube.luz;
+
+    enNube = true;
+    tNube = 0;
+    mxPrev = raton.x * W / 2;
+    myPrev = raton.y * H / 2;
+    vmx = 0;
+    vmy = 0;
+
+    frag.forEach((s) => {
+      s.dS = Math.random() * C.nube.transformacion.escalonado;
+      s.mesh.visible = true;
+      s.mesh.scale.setScalar(1);
+    });
+
+    crearNube();
+
+    if (C.nube.ocultarTexto) {
+      textoOculto = true;
+      pintarFondo();
+    }
+
+    arrancar();
+
+    window.dispatchEvent(new CustomEvent('cristal:nube'));
+  }
+
+  /* vuelta a la sección 8: cada esfera se convierte de nuevo en su fragmento, en el sitio donde está */
+  function volverACristal() {
+
+    if (!enNube) return;
+
+    log('volverACristal(): esferas → fragmentos', { esferas: oct.length });
+
+    const T = C.nube.transformacion;
+    const U = cajaNube().s;
+    const VMAX = 900;           // px/s: tope de la velocidad con la que sale el fragmento
+
+    for (const o of oct) {
+
+      const s = o.frag;
+      if (!s) continue;
+
+      const m = s.mesh;
+
+      m.position.set(o.p.x * U, o.p.y * U, o.p.z * U);
+      m.quaternion.copy(o.q);
+
+      let vx = o.v.x * U * 60;
+      let vy = o.v.y * U * 60;
+      let vz = o.v.z * U * 60;
+
+      const sp = Math.hypot(vx, vy, vz);
+
+      if (sp > VMAX) {
+        const k = VMAX / sp;
+        vx *= k; vy *= k; vz *= k;
+      }
+
+      s.v.x = vx;
+      s.v.y = vy;
+      s.v.z = vz;
+
+      s.wb.x = rd() * 0.8;
+      s.wb.y = rd() * 0.8;
+      s.wb.z = rd() * 0.8;
+
+      s.dV = Math.random() * T.escalonado;
+
+      m.visible = false;
+      m.scale.setScalar(1e-4);
+    }
+
+    enNube = false;
+    vuelta = true;
+    tVuelta = 0;
+
+    /* vuelven el fondo azul con el texto y la luz del cristal */
+    textoOculto = false;
+    luz.intensity = C.luz;
+    pintarFondo();
+
+    arrancar();
+  }
+
+  /* quita las esferas y deja todos los fragmentos completos */
+  function liberarNube() {
+
+    for (const im of [nubeMesh, nubeMate]) {
+      if (im) { scene.remove(im); im.dispose(); }
+    }
+
+    nubeMesh = null;
+    nubeMate = null;
+
+    oct = [];
+    vuelta = false;
+
+    for (const s of frag) {
+      s.mesh.visible = true;
+      s.mesh.scale.setScalar(1);
+    }
+
+    log('liberarNube(): vuelta completada');
+  }
+
+  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+  /* un paso de física a 60 Hz */
+  function pasoNube(tt, caja, mwx, mwy, interactua) {
+
+    const N = C.nube;
+    const F = N.fisica;
+    const Rp = F.repulsion;
+    const { vw, vh } = caja;
+    const cy = N.y * vh;
+
+    const boost = 7.5 + (1 - 7.5) * easeOutCubic(clamp01(tt / F.entrada));
+
+    let vel = 0;
+    if (interactua && nbTiene) vel = Math.min(3, Math.hypot(mwx - nbPx, mwy - nbPy));
+    nbPx = mwx; nbPy = mwy; nbTiene = interactua;
+
+    const abajo = raton.abajo;
+    const radRep = abajo ? Rp.radio * Rp.clic.radio : Rp.radio;
+    const fzaRep = abajo ? Rp.fuerza * Rp.clic.fuerza : Rp.fuerza;
+    const cs = F.atraccion * boost;
+
+    for (const o of oct) {
+
+      o.ox = o.p.x; o.oy = o.p.y;
+
+      if (!o.on) continue;     // aún no ha aparecido: se queda donde estaba su fragmento
+
+      const p = o.p;
+      const v = o.v;
+
+      v.x += Math.sin(tt * 0.4 + o.id * 1.5) * 0.0004 * o.r;
+      v.y += Math.cos(tt * 0.5 + o.id * 1.2) * 0.0004 * o.r;
+      v.z += Math.sin(tt * 0.35 + o.id) * 0.0001;
+
+      v.x += (0 - p.x) * cs * 0.38;
+      v.y += (cy - p.y) * cs * 1.85;
+      v.z += (0 - p.z) * cs * 1.8;
+
+      if (interactua) {
+        let dx = p.x - mwx, dy = p.y - mwy, dz = p.z;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+        if (d < radRep && d > 0.0001) {
+          const ra = d / radRep;
+          const suav = 1 - (ra * ra * (3 - 2 * ra));
+          const push = suav * fzaRep * (1 + vel * Rp.impulso);
+
+          dx /= d; dy /= d; dz = (dz / d) * 0.12;
+          const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+
+          v.x += (dx / l) * push;
+          v.y += (dy / l) * push;
+          v.z += (dz / l) * push;
+        }
+      }
+
+      v.multiplyScalar(F.amortiguacion);
+      p.add(v);
+    }
+
+    /* choques entre esferas */
+    for (let st = 0; st < F.subpasos; st++) {
+      for (let i = 0; i < oct.length; i++) {
+        const a = oct[i];
+        if (a.vs < 1e-3) continue;
+
+        for (let j = i + 1; j < oct.length; j++) {
+          const b = oct[j];
+          if (b.vs < 1e-3) continue;
+
+          let dx = b.p.x - a.p.x, dy = b.p.y - a.p.y, dz = b.p.z - a.p.z;
+          const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          const min = a.vs + b.vs;
+
+          if (d < min && d > 0.001) {
+            const solap = min - d;
+            dx /= d; dy /= d; dz /= d;
+
+            const mt = a.m + b.m;
+            const r1 = b.m / mt, r2 = a.m / mt;
+            const k = F.choque;
+
+            a.p.x -= dx * solap * r1 * k; a.p.y -= dy * solap * r1 * k; a.p.z -= dz * solap * r1 * k;
+            b.p.x += dx * solap * r2 * k; b.p.y += dy * solap * r2 * k; b.p.z += dz * solap * r2 * k;
+
+            const vn = (b.v.x - a.v.x) * dx + (b.v.y - a.v.y) * dy + (b.v.z - a.v.z) * dz;
+
+            if (vn < -0.0001) {
+              const J = -(1 + F.elasticidad) * vn / (1 / a.m + 1 / b.m);
+              a.v.x -= J * dx / a.m; a.v.y -= J * dy / a.m; a.v.z -= J * dz / a.m;
+              b.v.x += J * dx / b.m; b.v.y += J * dy / b.m; b.v.z += J * dz / b.m;
+            }
+          }
+        }
+      }
+    }
+
+    /* bordes de la pantalla */
+    const xB = vw / 2 - 0.2;
+    const top = vh / 2 - 0.05;
+    const suelo = -vh / 2 + 0.05;
+
+    for (const o of oct) {
+
+      const p = o.p, v = o.v, r = o.vs;
+
+      if (p.x < -xB - r) { p.x = -xB - r; v.x *= F.rebotePared; }
+      else if (p.x > xB + r) { p.x = xB + r; v.x *= F.rebotePared; }
+
+      if (p.y - r < suelo) { p.y = suelo + r; if (v.y < 0) v.y = -v.y * F.reboteSuelo; }
+      if (p.y + r > top) { p.y = top - r; if (v.y > 0) v.y *= F.rebotePared; }
+
+      if (p.z < -2) { p.z = -2; v.z *= F.rebotePared; }
+      else if (p.z > 2) { p.z = 2; v.z *= F.rebotePared; }
+
+      const dx = p.x - o.ox, dy = p.y - o.oy;
+      if (dx * dx + dy * dy > 1e-6) {
+        _ax.set(dy, -dx, 0).normalize();
+        _q.setFromAxisAngle(_ax, (Math.hypot(dx, dy) / o.r) * 0.95);
+        o.q.premultiply(_q);
+      }
+    }
+  }
+
+  function actualizarNube(dt) {
+
+    const N = C.nube;
+    const T = N.transformacion;
+
+    tNube += dt;
+
+    const caja = cajaNube();
+    const U = caja.s;
+
+    /* aparición de cada esfera */
+    for (const o of oct) {
+      o.on = tNube >= o.d;
+      const e = easeOutBack(clamp01((tNube - o.d) / T.duracion));
+      o.e = e < 0 ? 0 : e;
+      o.vs = o.r * Math.min(1, o.e);
+    }
+
+    /* cada fragmento se encoge siguiendo a su esfera */
+    for (const o of oct) {
+
+      const s = o.frag;
+      if (!s || !s.mesh.visible) continue;
+
+      const k = clamp01((tNube - o.d) / T.duracion);
+
+      s.mesh.position.set(o.p.x * U, o.p.y * U, o.p.z * U);
+      s.mesh.quaternion.copy(o.q);
+      s.mesh.scale.setScalar(Math.max(1e-4, 1 - k * k * k));
+
+      if (k >= 1) s.mesh.visible = false;
+    }
+
+    /* cursor en el plano z = 0 */
+    const interactua = raton.hay && (Math.abs(raton.x) < 0.99 || Math.abs(raton.y) < 0.99);
+    const mwx = raton.x * caja.vw / 2;
+    const mwy = raton.y * caja.vh / 2;
+
+    /* física a paso fijo de 60 Hz */
+    nbAcc = Math.min(nbAcc + dt, 4 / 60);
+    let tt = tNube - nbAcc;
+
+    while (nbAcc >= 1 / 60) {
+      nbAcc -= 1 / 60;
+      tt += 1 / 60;
+      pasoNube(tt, caja, mwx, mwy, interactua);
+    }
+
+    /* matrices de las instancias */
+    for (const o of oct) {
+
+      _m.position.set(o.p.x * U, o.p.y * U, o.p.z * U);
+      _m.quaternion.copy(o.q);
+      _m.scale.setScalar(Math.max(1e-4, o.r * o.e * U));
+      _m.updateMatrix();
+
+      o.mesh.setMatrixAt(o.idx, _m.matrix);
+    }
+
+    if (nubeMesh) nubeMesh.instanceMatrix.needsUpdate = true;
+    if (nubeMate) nubeMate.instanceMatrix.needsUpdate = true;
+
+    /* DEBUG: estado cada segundo */
+    dbgT += dt;
+    if (DBG && dbgT > 1) {
+      dbgT = 0;
+      const o = oct[0];
+      log('tick nube', {
+        tNube: +tNube.toFixed(2),
+        px: o && +(o.p.x * U).toFixed(1),
+        py: o && +(o.p.y * U).toFixed(1),
+        escalaPx: o && +(o.r * o.e * U).toFixed(1),
+        NaN: oct.some((q) => !Number.isFinite(q.p.x + q.p.y + q.p.z)),
+        triangulos: renderer.info.render.triangles,
+        opacidadCont: getComputedStyle(cont).opacity,
+        visibilidad: getComputedStyle(cont).visibility
+      });
+    }
+  }
+
+  /* sección 9 → 8: cada fragmento crece mientras su esfera se encoge sobre él (inverso exacto de la ida) */
+  function actualizarVuelta(dt) {
+
+    const T = C.nube.transformacion;
+    const U = cajaNube().s;
+
+    tVuelta += dt;
+
+    let fin = true;
+
+    for (const o of oct) {
+
+      const s = o.frag;
+      const dV = s ? s.dV : 0;
+      const k = clamp01((tVuelta - dV) / T.duracion);
+
+      if (k < 1) fin = false;
+
+      if (s) {
+        s.mesh.visible = k > 0;
+        s.mesh.scale.setScalar(Math.max(1e-4, 1 - Math.pow(1 - k, 3)));
+
+        /* la esfera acompaña a su fragmento mientras desaparece */
+        o.p.set(s.mesh.position.x / U, s.mesh.position.y / U, s.mesh.position.z / U);
+        o.q.copy(s.mesh.quaternion);
+      }
+
+      const e = easeOutBack(1 - k);
+
+      _m.position.set(o.p.x * U, o.p.y * U, o.p.z * U);
+      _m.quaternion.copy(o.q);
+      _m.scale.setScalar(Math.max(1e-4, o.r * Math.max(0, e) * U));
+      _m.updateMatrix();
+
+      o.mesh.setMatrixAt(o.idx, _m.matrix);
+    }
+
+    if (nubeMesh) nubeMesh.instanceMatrix.needsUpdate = true;
+    if (nubeMate) nubeMate.instanceMatrix.needsUpdate = true;
+
+    if (fin) liberarNube();
+  }
+
   function arrancar() {
+
+    log('arrancar()', { raf, despierto, activo, hidden: document.hidden });
 
     if (raf !== null || !despierto || !activo || document.hidden) return;
 
@@ -876,14 +1473,13 @@ function iniciar(cont) {
       const zMax = D * 0.3;
       const zMin = D * 0.45;
 
-      for (const s of frag) {
+      for (const s of (enNube ? [] : frag)) {
 
         if (tRoto < s.t0) continue;
 
         const m = s.mesh;
         const v = s.v;
 
-        /* empuje suave hacia la esquina más cercana: máximo en el centro, nulo cerca de las esquinas */
         if (C.esquinas.fuerza) {
 
           const px = m.position.x;
@@ -910,7 +1506,6 @@ function iniciar(cont) {
         m.rotation.y += (s.wb.y + s.w.y) * dt;
         m.rotation.z += (s.wb.z + s.w.z) * dt;
 
-        /* el exceso de velocidad sobre la deriva decae: queda el flotar lento */
         const sp = Math.hypot(v.x, v.y, v.z);
 
         if (sp > s.cr) {
@@ -929,7 +1524,12 @@ function iniciar(cont) {
         else if (m.position.z < -zMin && v.z < 0) v.z *= -0.7;
       }
 
-      if (C.colision.activa) colisiones();
+      if (!enNube) {
+        if (C.colision.activa) colisiones();
+        if (vuelta) actualizarVuelta(dt);
+      } else {
+        actualizarNube(dt);
+      }
     }
 
     /* el fondo (con el texto) se acuesta sobre el eje X tras romperse el cristal */
@@ -940,7 +1540,7 @@ function iniciar(cont) {
       fondo.rotation.x = -THREE.MathUtils.degToRad(C.texto.angulo) * (1 - Math.pow(1 - p, 3));
     }
 
-    /* paralaje con el ratón (mueve los reflejos sobre el vidrio) */
+    /* paralaje con el ratón */
     let moviendo = false;
 
     if (C.parallax) {
@@ -960,7 +1560,6 @@ function iniciar(cont) {
 
     dibujar();
 
-    /* cristal entero y cámara quieta: se detiene (0 % de uso hasta el próximo movimiento) */
     raf = (roto || moviendo) ? requestAnimationFrame(bucle) : null;
   }
 
@@ -968,9 +1567,14 @@ function iniciar(cont) {
 
     raton.x = (e.clientX / window.innerWidth) * 2 - 1;
     raton.y = -((e.clientY / window.innerHeight) * 2 - 1);
+    raton.hay = true;
 
     if (C.parallax) arrancar();
   }, { passive: true });
+
+  window.addEventListener('pointerdown', () => { raton.abajo = true; });
+  window.addEventListener('pointerup', () => { raton.abajo = false; });
+  window.addEventListener('pointercancel', () => { raton.abajo = false; });
 
   document.addEventListener('visibilitychange', () => {
 
@@ -982,6 +1586,8 @@ function iniciar(cont) {
 
   function reiniciar() {
 
+    log('reiniciar()', { roto, enNube, fragmentos: frag.length });
+
     parar();
 
     frag.forEach((s) => {
@@ -990,6 +1596,26 @@ function iniciar(cont) {
     });
 
     frag.length = 0;
+
+    /* sección 9: se retira la nube y vuelve el texto */
+    for (const im of [nubeMesh, nubeMate]) {
+      if (im) { scene.remove(im); im.dispose(); }
+    }
+
+    nubeMesh = null;
+    nubeMate = null;
+
+    luz.intensity = C.luz;
+
+    oct = [];
+    enNube = false;
+    vuelta = false;
+    tNube = 0;
+
+    if (textoOculto) {
+      textoOculto = false;
+      if (despierto && renderer) pintarFondo();
+    }
 
     roto = false;
     visible = false;
@@ -1001,7 +1627,7 @@ function iniciar(cont) {
     if (renderer) renderer.clear();
   }
 
-  /* secciones 7 y 8: se prepara (shaders compilados, 1 frame) con el canvas aún oculto */
+  /* secciones 7 y 8: se prepara con el canvas aún oculto */
   function despertar() {
 
     clearTimeout(tSueno);
@@ -1011,13 +1637,16 @@ function iniciar(cont) {
 
     despierto = true;
     cont.style.visibility = 'visible';
+    log('despertar()');
     ajustar();
   }
 
-  /* fuera de 7–8: todo detenido y el buffer de dibujo reducido a 1×1 */
+  /* fuera de 7–8: todo detenido y el buffer reducido a 1×1 */
   function dormir() {
 
     if (!despierto) return;
+
+    log('dormir()');
 
     activo = false;
     despierto = false;
@@ -1031,6 +1660,11 @@ function iniciar(cont) {
     cont.style.transition = 'opacity .5s ease';
     cont.style.opacity = '0';
     cont.style.visibility = 'hidden';
+
+    if (envNube) {
+      envNube.dispose();
+      envNube = null;
+    }
 
     if (texFondo) {
       texFondo.dispose();
@@ -1046,9 +1680,14 @@ function iniciar(cont) {
     }
   }
 
-  function entrar() {
+  function entrar(nube) {
 
-    if (activo) return;
+    log('entrar()', { nube, activo, enNube });
+
+    if (activo) {
+      if (!nube && enNube) volverACristal();
+      return;
+    }
 
     despertar();
     if (!despierto) return;
@@ -1069,6 +1708,8 @@ function iniciar(cont) {
 
   function salir() {
 
+    log('salir()', { activo });
+
     if (!activo) return;
 
     activo = false;
@@ -1088,12 +1729,19 @@ function iniciar(cont) {
 
     const s = e.detail && e.detail.seccion;
 
+    log('secciones:cambio', { s, idx, activo, roto, enNube, despierto, renderer: !!renderer });
+
     if (s === idx) {
-      entrar();
+      entrar(false);
+    } else if (s === idx + 1 && C.nube.activa) {
+      clearTimeout(tReset);
+      clearTimeout(tSueno);
+      entrar(true);
+      transformar();
     } else {
       salir();
 
-      if (s === idx - 1) {
+      if (s === idx - 1 || s === idx + 1) {
         despertar();
       } else {
         clearTimeout(tSueno);
@@ -1103,6 +1751,8 @@ function iniciar(cont) {
   });
 
   window.addEventListener('tubo:fondo', (e) => {
+
+    log('tubo:fondo', e.detail);
 
     if (!activo || visible || roto || !e.detail || !e.detail.activo) return;
 
@@ -1120,6 +1770,7 @@ function iniciar(cont) {
     salir,
     romper,
     mostrar,
+    transformar,
     reiniciar,
     ajustar,
     despertar,
