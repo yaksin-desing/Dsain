@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { crearEmbudo, PERFIL_EMBUDO } from './embudofisica.js';
+import { VERTICE, FRAGMENTO_VIDRIO, FRAGMENTO_CROMO } from './shadersembudo.js';
 
 /* =========================================================
    CRISTAL ROTO (sección 8) — VERSIÓN CON DEPURACIÓN
@@ -101,6 +103,62 @@ const DEF = {
     },
 
     transformacion: { duracion: 0.5, escalonado: 0.35 },
+
+    /* sección 10: las esferas caen por gravedad sobre el embudo del modelo 3D */
+    embudo: {
+      activo: true,
+      radio: { escritorio: 0.27, movil: 0.46 },   // radio del borde = fracción del ancho visible
+      borde: 0.28,            // el borde queda a esta fracción del alto por debajo del centro
+      subida: 1.5,            // segundos que tarda en subir el embudo
+      bajada: 0.9,            // segundos que tarda en bajar al volver a la sección 9
+      gravedad: 0.0032,       // por paso de 60 Hz (más = cae más rápido)
+      amortiguacion: 0.992,   // resistencia del aire (1 = ninguna)
+      rebote: 0.28,           // rebote contra el embudo y la plataforma
+      friccion: 0.985,        // fracción de velocidad que se conserva en cada roce
+      velMax: 0.35,           // tope de velocidad por paso (evita atravesar paredes)
+
+      /* fuerza hacia el embudo: que ninguna esfera se quede fuera */
+      guia: 0.004,            // resorte hacia el eje: cuanto más lejos, más empuja
+      zona: 0.5,              // fracción del radio donde el resorte no actúa
+      zonaEmpuje: 0.85,       // más allá de esta fracción del radio hay empuje constante
+      empuje: 0.010,          // empuje constante hacia el eje (vence la fricción de la plataforma)
+      centrado: 0.002,        // centrado dentro del cuenco, hacia el cuello
+
+      tapon: false,           // false = las esferas entran al tubo de cristal; true = cuello cerrado
+      modelo: '../../src/objt/aboutme/embudo_dsain.glb',   // modelo de Blender, ruta relativa a este archivo
+      velSubida: 0.45,        // tope de velocidad al volver a la sección 9
+      plataforma: true,       // sombra suave alrededor del hueco y colisión con la plataforma
+      colorPlataforma: 0xe9ebf8,
+      colorEmbudo: 0xf4f5fc,
+
+      /* shaders del tubo (ver shadersembudo.js); colores en sRGB 0..1 */
+      vidrio: {
+        tinte: [0.90, 0.94, 1.0],     // color del cuerpo (casi incoloro)
+        borde: [0.78, 0.87, 1.0],     // color hacia el borde del tubo
+        opacidad: 0.10,               // opacidad del cuerpo (cada cara)
+        bordeOpacidad: 0.60,          // opacidad extra en el borde
+        f0: 0.04,                     // reflectancia de frente (fresnel)
+        reflejo: 1.0                  // fuerza del reflejo del estudio
+      },
+      cromo: {
+        tinte: [0.93, 0.95, 1.0],     // tinte del metal
+        brillo: 1.0
+      }
+    },
+
+    /* sección 11: la cámara baja por el tubo y las esferas pasan una tras otra */
+    flujo: {
+      activo: true,
+      camara: 2.2,            // segundos que tarda la cámara en bajar (y en volver a subir)
+      mitad: 0.6,             // punto del tubo al que baja la cámara (0 = cuello, 1 = salida)
+      zoom: 1.6,              // 1 = misma distancia; más = la cámara se aleja y se ve más tubo
+      zoomSalida: 1.25,       // sección 12: distancia de la cámara cuando la salida queda en el centro
+      intervalo: 0.7,         // segundos entre una esfera y la siguiente
+      velTubo: 0.1,           // tope de velocidad dentro del tubo (por paso de 60 Hz)
+      radioMax: 0.7,          // las esferas más grandes se encogen a este radio para caber en el cuello
+      desvanecer: 0.45        // segundos que tarda cada esfera en desvanecerse al llegar al final
+    },
+
     ocultarTexto: true
   },
 
@@ -529,6 +587,14 @@ function iniciar(cont) {
   let geoEsfera = null;
   let envNube = null;       // entorno suave de la sección 9
   let mxPrev = 0, myPrev = 0, vmx = 0, vmy = 0;
+
+  /* sección 10: embudo y caída por gravedad */
+  let emb = null;           // { grupo, col, zMin, zMax }
+  const flujo = { on: false, fase: 0, p: 0, t: 0 };   // fase 1 = sección 11, fase 2 = sección 12; p = progreso de la cámara (0..2)
+  let salida = null;        // centro de la cámara de salida del modelo, en unidades del modelo { x, y }
+  let caida = null;         // { g: gravedad activa, bajando, fy, desde, t, dur }
+  let glb = null;           // escena del modelo de Blender, ya cargada
+  let glbPromesa = null;
 
   let camX = 0, camY = 0;
   const raton = { x: 0, y: 0, hay: false, abajo: false };
@@ -1037,6 +1103,10 @@ function iniciar(cont) {
         mesh, idx,
         frag: f,
         vs: 0,
+        r0: r,            // radio original (la sección 11 encoge las grandes)
+        desv: 0,          // >0: se está desvaneciendo al final del tubo
+        fade: 1,
+        pase: false,      // puede cruzar el tapón del cuello (sección 11)
         on: false,
         d: f ? f.dS : Math.random() * N.transformacion.escalonado,   // mismo retraso que su fragmento
         e: 0
@@ -1057,6 +1127,502 @@ function iniciar(cont) {
       plastico: nubeMate ? nubeMate.count : 0,
       hijosEscena: scene.children.length
     });
+  }
+
+  /* ---------- sección 10: embudo y caída ---------- */
+
+  const matEmb = {};
+
+  function texturaSombra() {
+
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 256;
+
+    const x = cv.getContext('2d');
+    const g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+
+    g.addColorStop(0, 'rgba(110,120,185,0.38)');
+    g.addColorStop(0.6, 'rgba(110,120,185,0.38)');
+    g.addColorStop(1, 'rgba(110,120,185,0)');
+
+    x.fillStyle = g;
+    x.fillRect(0, 0, 256, 256);
+
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+
+    return t;
+  }
+
+  function materialesEmbudo() {
+
+    if (matEmb.plastico) return matEmb;
+
+    const E = C.nube.embudo;
+
+    /* mismo plástico que las esferas blancas, para que combinen */
+    matEmb.plastico = matMate.clone();
+    matEmb.plastico.color.set(E.colorEmbudo);
+    matEmb.plastico.side = THREE.DoubleSide;
+
+    /* piezas metálicas: shader de cromo (reflejo de un estudio procedural, sin depender del entorno) */
+    matEmb.cromo = new THREE.ShaderMaterial({
+      vertexShader: VERTICE,
+      fragmentShader: FRAGMENTO_CROMO,
+      uniforms: {
+        uTinte: { value: new THREE.Vector3(...E.cromo.tinte) },
+        uBrillo: { value: E.cromo.brillo }
+      },
+      toneMapped: false
+    });
+
+    /* cristal de los tubos: shader transparente (no transmisión), así se ven las esferas por dentro */
+    matEmb.cristal = new THREE.ShaderMaterial({
+      vertexShader: VERTICE,
+      fragmentShader: FRAGMENTO_VIDRIO,
+      uniforms: {
+        uTinte: { value: new THREE.Vector3(...E.vidrio.tinte) },
+        uBorde: { value: new THREE.Vector3(...E.vidrio.borde) },
+        uOpacidad: { value: E.vidrio.opacidad },
+        uBordeOpacidad: { value: E.vidrio.bordeOpacidad },
+        uF0: { value: E.vidrio.f0 },
+        uReflejo: { value: E.vidrio.reflejo }
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false
+    });
+
+    matEmb.luz = new THREE.MeshBasicMaterial({ color: 0x1a3cff, toneMapped: false });
+
+    matEmb.plano = new THREE.MeshBasicMaterial({ color: E.colorPlataforma, side: THREE.DoubleSide, toneMapped: false });
+
+    matEmb.sombra = new THREE.MeshBasicMaterial({
+      map: texturaSombra(),
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
+    });
+
+    return matEmb;
+  }
+
+  /* escala del modelo según el ancho visible (el borde ocupa ~27 % del ancho) */
+  function escalaEmbudo() {
+
+    const E = C.nube.embudo;
+    const { vh, vw } = cajaNube();
+    const R = (vw >= vh ? E.radio.escritorio : E.radio.movil) * vw;
+
+    return R / PERFIL_EMBUDO.radioBorde;
+  }
+
+  const yInicioEmbudo = () => -cajaNube().vh / 2 - 0.4;
+  const yFinalEmbudo = () => -C.nube.embudo.borde * cajaNube().vh - emb.col.yBorde;
+
+  function limpiarPiezasEmbudo() {
+
+    if (!emb) return;
+
+    for (const m of [...emb.grupo.children]) {
+      emb.grupo.remove(m);
+      if (!m.userData.glb) m.geometry.dispose();     // el modelo cargado se conserva
+    }
+  }
+
+  /* modelo de Blender (.glb): se carga una sola vez */
+  function cargarModelo() {
+
+    const E = C.nube.embudo;
+
+    if (glb || glbPromesa || !E.modelo) return glbPromesa;
+
+    const url = new URL(E.modelo, import.meta.url).href;
+
+    glbPromesa = import('three/addons/loaders/GLTFLoader.js')
+      .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(url))
+      .then((gltf) => {
+
+        gltf.scene.traverse((o) => {
+
+          if (!o.isMesh) return;
+
+          const n = ((o.material && o.material.name) || o.name || '').toLowerCase();
+
+          o.userData.tipo = n.includes('plataforma') ? 'plano'
+            : n.includes('cristal') ? 'cristal'
+            : n.includes('metal') ? 'cromo'
+            : n.includes('luz') ? 'luz'
+            : 'plastico';
+
+          o.frustumCulled = false;
+        });
+
+        /* centro de la salida (cámara de cristal y piezas 'Salida_*') */
+        const cs = new THREE.Box3();
+        let haySalida = false;
+
+        gltf.scene.updateMatrixWorld(true);
+        gltf.scene.traverse((o) => {
+          if (o.isMesh && /salida/i.test(o.name || '')) { cs.expandByObject(o); haySalida = true; }
+        });
+
+        if (haySalida) {
+          const c = cs.getCenter(new THREE.Vector3());
+          salida = { x: c.x, y: c.y };
+          log('centro de la salida (modelo)', salida);
+        }
+
+        gltf.scene.userData.glb = true;
+        glb = gltf.scene;
+
+        log('modelo cargado', url);
+
+        /* si el embudo ya está en pantalla, se le pone el modelo */
+        if (emb) construirEmbudo(emb.col.escala);
+      })
+      .catch((err) => {
+        console.error('[cristal] no se pudo cargar el modelo del embudo:', url, err);
+      });
+
+    return glbPromesa;
+  }
+
+  /* construye el embudo a partir del modelo de Blender (.glb), en unidades de la simulación */
+  function construirEmbudo(s) {
+
+    const E = C.nube.embudo;
+    const M = materialesEmbudo();
+    const col = crearEmbudo({ escala: s, tapon: E.tapon, plataforma: E.plataforma });
+
+    if (!emb) {
+      emb = { grupo: new THREE.Group(), col };
+      scene.add(emb.grupo);
+    } else {
+      limpiarPiezasEmbudo();
+      emb.col = col;
+    }
+
+    emb.zMin = -2;
+    emb.zMax = col.R * 1.1;
+
+    /* si el modelo aún no ha cargado, el grupo queda vacío; cargarModelo() volverá a llamar aquí */
+    if (!glb) {
+      log('embudo: esperando al modelo .glb');
+      return;
+    }
+
+    /* modelo de Blender: mismas unidades; la escala lo lleva al tamaño de la simulación */
+    glb.scale.setScalar(s);
+
+    glb.traverse((o) => {
+      if (o.isMesh) o.material = M[o.userData.tipo] || M.plastico;
+    });
+
+    emb.grupo.add(glb);
+
+    /* plataforma del propio modelo: define el fondo y el tope de las esferas */
+    const caja = new THREE.Box3();
+    let hayPlataforma = false;
+
+    glb.updateMatrixWorld(true);
+    glb.traverse((o) => {
+      if (o.isMesh && o.userData.tipo === 'plano') {
+        hayPlataforma = true;
+        caja.expandByObject(o);
+      }
+    });
+
+    if (hayPlataforma) {
+
+      /* la plataforma puede ser muy honda: las esferas no necesitan tanto fondo (≈ 2,6 radios, como antes) */
+      emb.zMin = Math.max(caja.min.z, -col.R * 2.64);
+      emb.zMax = Math.min(emb.zMax, caja.max.z);
+
+      /* solo la sombra suave alrededor del hueco */
+      if (E.plataforma) {
+
+        const sombra = new THREE.RingGeometry(col.radioHueco * 0.98, col.R * 1.55, 96);
+        sombra.rotateX(-Math.PI / 2);
+
+        const m = new THREE.Mesh(sombra, M.sombra);
+        m.position.y = col.yPlano + 0.004;
+        m.frustumCulled = false;
+        emb.grupo.add(m);
+      }
+    }
+
+    if (flujo.on) {
+      col.cerrarCuello(true);
+      col.fondoAbierto(true);
+    }
+
+    log('embudo construido', { escala: +s.toFixed(3), R: +col.R.toFixed(2), zMin: +emb.zMin.toFixed(2), plataformaModelo: hayPlataforma, cuelloAbierto: col.abierto });
+  }
+
+  function liberarEmbudo() {
+
+    caida = null;
+
+    if (emb) {
+      limpiarPiezasEmbudo();
+      scene.remove(emb.grupo);
+      emb = null;
+    }
+
+    for (const k of Object.keys(matEmb)) {
+      if (matEmb[k].map) matEmb[k].map.dispose();
+      matEmb[k].dispose();
+      delete matEmb[k];
+    }
+  }
+
+  /* sección 9 → 10: el embudo sube y las esferas caen sobre él */
+  function iniciarCaida() {
+
+    const E = C.nube.embudo;
+
+    if (!E.activo || !enNube || !renderer) return log('iniciarCaida(): no se puede', { activo: E.activo, enNube, renderer: !!renderer });
+    if (caida && caida.g) return;
+
+    cargarModelo();
+
+    const s = escalaEmbudo();
+
+    if (!emb || Math.abs(s - emb.col.escala) > 0.01) construirEmbudo(s);
+
+    const fy0 = caida ? caida.fy : yInicioEmbudo();
+
+    caida = { g: true, bajando: false, fy: fy0, desde: fy0, t: 0, dur: Math.max(0.1, E.subida) };
+
+    emb.grupo.visible = true;
+    actualizarEmbudo(0);
+
+    log('iniciarCaida()', { R: +emb.col.R.toFixed(2) });
+    arrancar();
+  }
+
+  /* sección 10 → 9: el embudo baja y las esferas vuelven al campo */
+  function detenerCaida() {
+
+    if (!caida || !caida.g) return;
+
+    log('detenerCaida()');
+
+    /* las esferas que están dentro del tubo (bajo el borde de la pantalla) suben sin que el suelo las corte */
+    const { vh } = cajaNube();
+    for (const o of oct) o.bajo = o.p.y - o.vs < -vh / 2 + 0.05;
+
+    caida.g = false;
+    caida.bajando = true;
+    caida.desde = caida.fy;
+    caida.t = 0;
+    caida.dur = Math.max(0.1, C.nube.embudo.bajada);
+  }
+
+  /* ---------- sección 11: flujo por el tubo ---------- */
+
+  /* sección 10 → 11: la cámara baja; el cuello se tapa y las esferas pasan de una en una */
+  function flujoIniciar(fase = 1) {
+
+    const F = C.nube.flujo;
+
+    if (!F.activo) return;
+
+    flujo.fase = fase;
+
+    if (flujo.on) return;
+
+    flujo.on = true;
+    flujo.t = F.intervalo;          // la primera sale enseguida
+
+    if (emb) {
+      emb.col.cerrarCuello(true);
+      emb.col.fondoAbierto(true);
+    }
+
+    log('flujoIniciar()');
+    arrancar();
+  }
+
+  /* sección 11 → 10: la cámara sube y todo vuelve a como estaba en la 10 */
+  function flujoDetener() {
+
+    if (!flujo.on) return;
+
+    flujo.on = false;
+    flujo.fase = 0;
+
+    if (emb) {
+      emb.col.cerrarCuello(false);
+      emb.col.fondoAbierto(false);
+    }
+
+    for (const o of oct) {
+      o.desv = 0;
+      o.fade = 1;
+      o.pase = false;
+    }
+
+    log('flujoDetener()');
+  }
+
+  function flujoReset() {
+    flujo.on = false;
+    flujo.fase = 0;
+    flujo.p = 0;
+    flujo.t = 0;
+  }
+
+  /* suelta la esfera más cercana al cuello */
+  function flujoLiberar() {
+
+    const col = emb.col;
+    const yT = PERFIL_EMBUDO.yTapon * col.escala;
+
+    let mejor = null, md = Infinity;
+
+    for (const o of oct) {
+
+      if (!o.on || o.enTubo || o.pase || o.desv || o.vs < 1e-3) continue;
+
+      const yl = o.p.y - caida.fy;
+
+      if (yl > col.yBorde) continue;          // aún no ha caído al cuenco
+
+      const d = Math.hypot(Math.hypot(o.p.x, o.p.z), yl - yT);
+
+      if (d < md) { md = d; mejor = o; }
+    }
+
+    if (!mejor || md > col.R * 0.9) return false;
+
+    mejor.pase = true;
+    return true;
+  }
+
+  /* la esfera llegó al final: vuelve arriba, fuera de pantalla, para caer otra vez */
+  function flujoReciclar(o) {
+
+    const { vh } = cajaNube();
+
+    o.desv = 0;
+    o.fade = 1;
+    o.pase = false;
+    o.enTubo = false;
+
+    o.p.set(rd() * emb.col.R * 0.35, vh / 2 - 0.05 - o.r - Math.random() * 0.4, rd() * emb.col.R * 0.2);
+    o.v.set(0, 0, 0);
+  }
+
+  function flujoActualizar(dt) {
+
+    const F = C.nube.flujo;
+
+    /* tamaño: las grandes se encogen para caber en el cuello */
+    for (const o of oct) {
+
+      const rObj = flujo.on ? Math.min(o.r0, F.radioMax) : o.r0;
+
+      if (o.r !== rObj) {
+        o.r += (rObj - o.r) * Math.min(1, dt * 3);
+        if (Math.abs(o.r - rObj) < 1e-3) o.r = rObj;
+        o.m = o.r * o.r * o.r;
+      }
+    }
+
+    if (!flujo.on || !emb || !caida || !caida.g) return;
+
+    /* una esfera cada 'intervalo' segundos */
+    flujo.t += dt;
+
+    if (flujo.t >= F.intervalo && flujoLiberar()) flujo.t = 0;
+
+    /* al llegar al final del modelo se desvanece y se recicla */
+    const yFin = emb.col.yFondo + 0.9 * emb.col.escala;    // un poco antes del disco de salida, para que se vea desaparecer
+
+    for (const o of oct) {
+
+      if (o.desv > 0) {
+
+        o.desv += dt;
+
+        const k = clamp01(o.desv / F.desvanecer);
+        o.fade = 1 - k * k * (3 - 2 * k);
+
+        if (k >= 1) flujoReciclar(o);
+
+      } else if (o.enTubo && o.p.y - caida.fy < yFin) {
+        o.desv = 1e-6;
+      }
+    }
+  }
+
+  /* progreso de la cámara (0 = sección 10, 1 = mitad del tubo, 2 = salida en el centro) y su objetivo (px) */
+  function flujoCamara(dt) {
+
+    const F = C.nube.flujo;
+    const meta = flujo.fase;
+
+    if (flujo.p !== meta) {
+      const paso = dt / Math.max(0.1, F.camara);
+      flujo.p = flujo.p < meta ? Math.min(meta, flujo.p + paso) : Math.max(meta, flujo.p - paso);
+    }
+
+    if (flujo.p <= 0 || !emb || !caida) return null;
+
+    const suave = (t) => t * t * (3 - 2 * t);
+    const e1 = suave(Math.min(1, flujo.p));
+    const e2 = suave(Math.max(0, flujo.p - 1));
+
+    const pt = emb.col.puntoEje(emb.col.largoTubo * F.mitad);
+
+    if (!pt) return null;
+
+    const sc = emb.col.escala;
+
+    /* salida: centro de la cámara del modelo; si no se encontró, el final del eje del tubo */
+    const fin = salida ? { x: salida.x * sc, y: salida.y * sc } : emb.col.puntoEje(emb.col.largoTubo);
+
+    const U = cajaNube().s;
+    const fy = caida.fy;
+
+    return {
+      x: (pt.x * e1 * (1 - e2) + fin.x * e2) * U,
+      y: ((fy + pt.y) * e1 * (1 - e2) + (fy + fin.y) * e2) * U,
+      z: 1 + (F.zoom - 1) * e1 + (F.zoomSalida - F.zoom) * e2
+    };
+  }
+
+  function actualizarEmbudo(dt) {
+
+    if (!caida || !emb) return;
+
+    const { s: U } = cajaNube();
+
+    if (caida.g) {
+      const s = escalaEmbudo();
+      if (Math.abs(s - emb.col.escala) > 0.01) construirEmbudo(s);
+    }
+
+    caida.t += dt;
+
+    const k = clamp01(caida.t / caida.dur);
+    const hacia = caida.bajando ? yInicioEmbudo() : yFinalEmbudo();
+
+    caida.fy = caida.desde + (hacia - caida.desde) * (caida.bajando ? k * k * (3 - 2 * k) : easeOutCubic(k));
+
+    emb.grupo.scale.setScalar(U);
+    emb.grupo.position.y = caida.fy * U;
+
+    if (caida.bajando && k >= 1) {
+      emb.grupo.visible = false;
+      caida = null;
+    }
   }
 
   /* los fragmentos pasan a ser esferas */
@@ -1113,6 +1679,8 @@ function iniciar(cont) {
     }
 
     arrancar();
+
+    cargarModelo();                   // el .glb se descarga mientras el usuario está en la sección 9
 
     window.dispatchEvent(new CustomEvent('cristal:nube'));
   }
@@ -1207,6 +1775,11 @@ function iniciar(cont) {
     const { vw, vh } = caja;
     const cy = N.y * vh;
 
+    /* sección 10: gravedad y colisión con el embudo en lugar del campo de atracción */
+    const EG = N.embudo;
+    const activa = !!(caida && emb);         // el embudo existe (sube, está o baja)
+    const cae = activa && caida.g;           // gravedad activa
+
     const boost = 7.5 + (1 - 7.5) * easeOutCubic(clamp01(tt / F.entrada));
 
     let vel = 0;
@@ -1231,9 +1804,43 @@ function iniciar(cont) {
       v.y += Math.cos(tt * 0.5 + o.id * 1.2) * 0.0004 * o.r;
       v.z += Math.sin(tt * 0.35 + o.id) * 0.0001;
 
-      v.x += (0 - p.x) * cs * 0.38;
-      v.y += (cy - p.y) * cs * 1.85;
-      v.z += (0 - p.z) * cs * 1.8;
+      if (cae) {
+
+        v.y -= EG.gravedad;
+
+        /* hacia el eje del embudo, a cualquier altura, mientras no estén ya en el tubo */
+        if (!o.enTubo) {
+
+          const rho = Math.hypot(p.x, p.z);
+
+          if (rho > 1e-4) {
+
+            const R = emb.col.R;
+            const yl = p.y - caida.fy;
+            let f = 0;
+
+            /* resorte suave: cuanto más lejos del eje, más empuja */
+            if (rho > R * EG.zona) f += EG.guia * (rho - R * EG.zona);
+
+            /* empuje constante para las que están sobre la plataforma o el borde */
+            if (rho > R * EG.zonaEmpuje) f += EG.empuje;
+
+            /* dentro del cuenco: centra las esferas para que pasen por el cuello */
+            if (yl < emb.col.yBorde) f += EG.centrado * rho;
+
+            if (f) {
+              v.x -= (p.x / rho) * f;
+              v.z -= (p.z / rho) * f;
+            }
+          }
+        }
+
+      } else {
+
+        v.x += (0 - p.x) * cs * 0.38;
+        v.y += (cy - p.y) * cs * 1.85;
+        v.z += (0 - p.z) * cs * 1.8;
+      }
 
       if (interactua) {
         let dx = p.x - mwx, dy = p.y - mwy, dz = p.z;
@@ -1253,7 +1860,14 @@ function iniciar(cont) {
         }
       }
 
-      v.multiplyScalar(F.amortiguacion);
+      v.multiplyScalar(cae ? EG.amortiguacion : F.amortiguacion);
+
+      if (cae || o.bajo) {
+        const tope = cae ? (flujo.on && o.enTubo ? N.flujo.velTubo : EG.velMax) : EG.velSubida;
+        const sp = v.length();
+        if (sp > tope) v.multiplyScalar(tope / sp);
+      }
+
       p.add(v);
     }
 
@@ -1292,12 +1906,19 @@ function iniciar(cont) {
           }
         }
       }
+
+      /* colisión con el embudo en cada subpaso, para que el montón no lo atraviese */
+      if (activa) {
+        for (const o of oct) {
+          if (o.vs > 1e-3) emb.col.colisionar(o.p, o.v, o.vs, caida.fy, EG.rebote, EG.friccion, o);
+        }
+      }
     }
 
     /* bordes de la pantalla */
     const xB = vw / 2 - 0.2;
     const top = vh / 2 - 0.05;
-    const suelo = -vh / 2 + 0.05;
+    const suelo = cae ? -Infinity : -vh / 2 + 0.05;
 
     for (const o of oct) {
 
@@ -1306,10 +1927,22 @@ function iniciar(cont) {
       if (p.x < -xB - r) { p.x = -xB - r; v.x *= F.rebotePared; }
       else if (p.x > xB + r) { p.x = xB + r; v.x *= F.rebotePared; }
 
-      if (p.y - r < suelo) { p.y = suelo + r; if (v.y < 0) v.y = -v.y * F.reboteSuelo; }
+      if (o.bajo && p.y - r >= suelo) o.bajo = false;     // ya volvió a la pantalla
+      if (!o.bajo && p.y - r < suelo) { p.y = suelo + r; if (v.y < 0) v.y = -v.y * F.reboteSuelo; }
       if (p.y + r > top) { p.y = top - r; if (v.y > 0) v.y *= F.rebotePared; }
 
-      if (p.z < -2) { p.z = -2; v.z *= F.rebotePared; }
+      if (cae) {
+
+        const zi = emb.zMin + r;
+        const zf = emb.zMax - r;
+
+        if (p.z < zi) { p.z = zi; v.z *= F.rebotePared; }
+        else if (p.z > zf) { p.z = zf; v.z *= F.rebotePared; }
+
+        /* red de seguridad: si algo se escapa por debajo, vuelve a caer desde arriba */
+        if (p.y < -vh / 2 - 4 && !o.enTubo) { p.set(rd() * emb.col.R * 0.4, vh / 2 + r, rd()); v.set(0, 0, 0); }
+
+      } else if (p.z < -2) { p.z = -2; v.z *= F.rebotePared; }
       else if (p.z > 2) { p.z = 2; v.z *= F.rebotePared; }
 
       const dx = p.x - o.ox, dy = p.y - o.oy;
@@ -1359,6 +1992,12 @@ function iniciar(cont) {
     const mwx = raton.x * caja.vw / 2;
     const mwy = raton.y * caja.vh / 2;
 
+    /* sección 10: el embudo sube / baja */
+    actualizarEmbudo(dt);
+
+    /* sección 11: esferas de una en una por el tubo */
+    flujoActualizar(dt);
+
     /* física a paso fijo de 60 Hz */
     nbAcc = Math.min(nbAcc + dt, 4 / 60);
     let tt = tNube - nbAcc;
@@ -1374,7 +2013,7 @@ function iniciar(cont) {
 
       _m.position.set(o.p.x * U, o.p.y * U, o.p.z * U);
       _m.quaternion.copy(o.q);
-      _m.scale.setScalar(Math.max(1e-4, o.r * o.e * U));
+      _m.scale.setScalar(Math.max(1e-4, o.r * o.e * o.fade * U));
       _m.updateMatrix();
 
       o.mesh.setMatrixAt(o.idx, _m.matrix);
@@ -1555,13 +2194,25 @@ function iniciar(cont) {
 
       camera.position.x = camX;
       camera.position.y = camY;
+      camera.position.z = D;
       camera.lookAt(0, 0, 0);
+    }
+
+    /* sección 11: la cámara baja hasta la mitad del tubo */
+    const cf = (flujo.on || flujo.p > 0) ? flujoCamara(dt) : null;
+
+    if (cf) {
+      camera.position.set(camX + cf.x, camY + cf.y, D * cf.z);
+      camera.lookAt(cf.x, cf.y, 0);
+      moviendo = true;
     }
 
     dibujar();
 
     raf = (roto || moviendo) ? requestAnimationFrame(bucle) : null;
   }
+
+  /* ---------- ratón ---------- */
 
   window.addEventListener('pointermove', (e) => {
 
@@ -1606,6 +2257,9 @@ function iniciar(cont) {
     nubeMate = null;
 
     luz.intensity = C.luz;
+
+    flujoReset();
+    liberarEmbudo();
 
     oct = [];
     enNube = false;
@@ -1738,6 +2392,22 @@ function iniciar(cont) {
       clearTimeout(tSueno);
       entrar(true);
       transformar();
+      flujoDetener();
+      detenerCaida();                 // viene de la sección 10: el embudo baja
+    } else if (s === idx + 2 && C.nube.activa && C.nube.embudo.activo) {
+      clearTimeout(tReset);
+      clearTimeout(tSueno);
+      entrar(true);
+      transformar();                  // si ya hay nube, no hace nada
+      iniciarCaida();                 // sección 10: sube el embudo y las esferas caen
+      flujoDetener();                 // viene de la sección 11: la cámara sube
+    } else if ((s === idx + 3 || s === idx + 4) && C.nube.activa && C.nube.embudo.activo && C.nube.flujo.activo) {
+      clearTimeout(tReset);
+      clearTimeout(tSueno);
+      entrar(true);
+      transformar();
+      iniciarCaida();
+      flujoIniciar(s === idx + 4 ? 2 : 1);   // 11: cámara a la mitad del tubo · 12: la salida en el centro (el fondo blanco cubre las dos)
     } else {
       salir();
 
@@ -1775,6 +2445,11 @@ function iniciar(cont) {
     ajustar,
     despertar,
     dormir,
+    caer: iniciarCaida,
+    levantar: detenerCaida,
+    flujo: flujoIniciar,
+    sinFlujo: flujoDetener,
+    embudo: () => emb,
     escena: scene,
     camara: camera
   };

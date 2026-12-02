@@ -139,7 +139,7 @@ const CABEZA = {
   activa: true,                 // false = no se crea nada (ni el botón)
   boton: true,                  // false = sin botón (actívalo desde la consola con pasilloCabeza.activar())
   vistaAutoOcultar: true,       // true = al terminar la calibración el canvas se minimiza solo al botón-icono
-  vistaIcono: '../../src/img/iconoscam.svg',               // tu icono personalizado: ruta/URL de una imagen (png, svg, webp…).
+  vistaIcono: new URL('../../src/img/iconoscam.svg', import.meta.url).href,               // tu icono personalizado: ruta/URL de una imagen (png, svg, webp…).
                                 //   Ej: new URL('../src/img/ojo.svg', import.meta.url).href   ('' = icono por defecto)
   vistaIconoSvg: '',            // alternativa: pega aquí el CÓDIGO de tu SVG animado (<svg ...>...</svg>) entre comillas invertidas ` `
   vistaIconoEscala: 70,         // tamaño del dibujo dentro del botón, en % (sube a 80–100 si tu SVG ya trae su propio margen)

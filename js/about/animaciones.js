@@ -7,7 +7,9 @@
    Todos los tiempos están en segundos, salvo los marcados (ms).
    Los índices de sección empiezan en 0:
      0 = sec 1 (escena)   1 = sec 2   2 = sec 3   3 = sec 4 (tubo cara 0)
-     4 = sec 5            5 = sec 6   6 = sec 7
+     4 = sec 5            5 = sec 6   6 = sec 7   7 = sec 8 (cristal roto)
+     8 = sec 9 (esferas)  9 = sec 10 (embudo)     10 = sec 11 (tubo de cristal)
+     11 = sec 12 (monedas)                        12 = footer
 
    Los pares ('3-4') son siempre "menor-mayor" y valen en ambos sentidos.
    ========================================================= */
@@ -29,8 +31,9 @@
       umbralRueda: 10,
       umbralTactil: 50,
 
-      /* pares que cambian de sección sin desplazamiento visible */
-      transicionesSinScroll: ['1-2', '2-3', '3-4', '4-5', '5-6', '6-7','7-8'],
+      /* pares que cambian de sección sin desplazamiento visible
+         (el par '11-12' = sec 12 ↔ footer no está: ese sí se desplaza con scroll suave) */
+      transicionesSinScroll: ['1-2', '2-3', '3-4', '4-5', '5-6', '6-7', '7-8', '8-9', '9-10', '10-11'],
       retardoSinScroll: 700,    // ms de espera por defecto (salen los textos)
 
       /* ajuste por par: espera = ms antes de saltar, bloqueo = ms mínimos
@@ -42,7 +45,10 @@
         '4-5': { espera: 0, bloqueo: 1400 },
         '5-6': { espera: 0, bloqueo: 1400 },
         '6-7': { espera: 0, bloqueo: 1500 },   // sec 7 ↔ sec 8 (el plano se expande / contrae)
-        '7-8': { espera: 0, bloqueo: 2000 } 
+        '7-8': { espera: 0, bloqueo: 2000 },   // sec 8 ↔ sec 9 (el cristal pasa a esferas)
+        '8-9': { espera: 0, bloqueo: 2200 },   // sec 9 ↔ sec 10 (las esferas caen y sube el embudo)
+        '9-10': { espera: 0, bloqueo: 2400 },  // sec 10 ↔ sec 11 (la cámara baja al tubo)
+        '10-11': { espera: 0, bloqueo: 2400 }  // sec 11 ↔ sec 12 (la cámara baja al final del tubo)
       }
     },
 
@@ -168,27 +174,26 @@
       alternativo: '../src/img/logoazul.svg',
       fade: 0.25,
       porSeccion: {
-        7: '../src/img/logoblanco.svg',   // sección 8
-        8: '../src/img/logoazul.svg',   // sección 9
-        9: '../src/img/logoblanco.svg'    // footer
+        7: '../src/img/logoblanco.svg',    // sección 8 (fondo azul)
+        8: '../src/img/logoazul.svg',      // sección 9 (fondo blanco)
+        9: '../src/img/logoazul.svg',      // sección 10 (embudo, fondo claro)
+        10: '../src/img/logoazul.svg',     // sección 11 (tubo)
+        11: '../src/img/logoazul.svg',     // sección 12 (monedas)
+        12: '../src/img/logoblanco.svg'    // footer
       }
     },
 
     nav: {
-      fondoEn: [7, 8, 9]   // sección 8 + sección 9 + footer
+      fondoEn: [7, 8, 9, 10, 11, 12]   // secciones 8 a 12 + footer
     },
 
     /* ---------------------------------------------------
-       6. CRISTAL ROTO + NUBE DE OCTAEDROS (secciones 8 y 9)
+       6. CRISTAL ROTO + ESFERAS (secciones 8 y siguientes)
        Todo es opcional: lo que no pongas aquí usa los valores por defecto de cristalabout.js
+       (la cantidad de esferas ya no se configura: hay una por cada fragmento del cristal;
+        ajustes disponibles, por ejemplo: nube.colorFondo, nube.probCristal, fragmentos)
     --------------------------------------------------- */
-    cristal: {
-      nube: {
-        cantidad: 90,        // cuántos octaedros
-        radio: 0.22,         // tamaño de la nube (fracción del lado menor)
-        atraccion: 5         // fuerza hacia el centro: más alto = más compacta
-      }
-    }
+    cristal: {}
 
   };
 
