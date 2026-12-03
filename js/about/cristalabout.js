@@ -11,6 +11,12 @@ import { VERTICE, FRAGMENTO_VIDRIO, FRAGMENTO_CROMO } from './shadersembudo.js';
        esferas con un material sólido (sin transmisión) y descartar el vidrio.
      · Para apagar los logs: DBG = false (dentro de iniciar).
 
+   FONDO DE ESTUDIO (secciones 9 a 12):
+     · Un plano propio (`estudio`) con degradado blanco suave, siempre detrás de todo y
+       pegado a la cámara: cubre la pantalla aunque la cámara baje por el tubo.
+     · Ajustes en ANIM.cristal.nube.estudio (activo, centro, borde, radio, altura).
+     · El plano 'Fondo_blanco' del modelo se oculta mientras el estudio está activo.
+
    Marcado (dentro de la sección 8):
      <section ... data-cristal>
        <div class="escena-cristal"><canvas></canvas></div>
@@ -64,7 +70,17 @@ const DEF = {
   /* sección 9: esferas de cristal de color con física de campo de gravedad */
   nube: {
     activa: true,
-    colorFondo: '#ffffff',  // color del fondo en la sección 9 (null = mantiene el color del tubo)
+    colorFondo: '#ffffff',  // respaldo si estudio.activo = false (fondo plano de la sección 9)
+
+    /* fondo de estudio blanco para las secciones 9, 10, 11 y 12 */
+    estudio: {
+      activo: true,
+      centro: '#ffffff',    // color del centro del degradado
+      borde: '#e4e8f7',     // color hacia las esquinas (lavanda muy suave, como el render)
+      radio: 0.78,          // hasta dónde llega el blanco puro (0..1; más = más blanco)
+      altura: 0.44          // posición vertical del foco de luz (0 = arriba, 1 = abajo)
+    },
+
     cantidad: { escritorio: 96, movil: 54 },
     escala: 1,
     y: 0,
@@ -130,6 +146,7 @@ const DEF = {
       plataforma: true,       // sombra suave alrededor del hueco y colisión con la plataforma
       colorPlataforma: 0xe9ebf8,
       colorEmbudo: 0xf4f5fc,
+      colorFondoModelo: '#ffffff',   // plano 'Fondo_blanco' del modelo (solo se usa si estudio.activo = false)
 
       /* shaders del tubo (ver shadersembudo.js); colores en sRGB 0..1 */
       vidrio: {
@@ -514,10 +531,42 @@ function iniciar(cont) {
     new THREE.MeshBasicMaterial({ color: new THREE.Color(C.colorFondo), toneMapped: false })
   );
 
+  /* plano de estudio (secciones 9 a 12): degradado blanco suave pegado a la cámara */
+  function texturaEstudio() {
+
+    const S = C.nube.estudio;
+    const cv = document.createElement('canvas');
+    cv.width = 512;
+    cv.height = 512;
+
+    const x = cv.getContext('2d');
+    const gr = x.createRadialGradient(256, 512 * S.altura, 0, 256, 512 * S.altura, 512 * 0.75);
+
+    gr.addColorStop(0, new THREE.Color(S.centro).getStyle());
+    gr.addColorStop(Math.min(0.99, Math.max(0.01, S.radio * 0.6)), new THREE.Color(S.centro).getStyle());
+    gr.addColorStop(1, new THREE.Color(S.borde).getStyle());
+
+    x.fillStyle = gr;
+    x.fillRect(0, 0, 512, 512);
+
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+
+    return t;
+  }
+
+  const estudio = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ map: texturaEstudio(), toneMapped: false, dithering: true, depthWrite: true })
+  );
+  estudio.visible = false;
+  estudio.frustumCulled = false;
+  estudio.renderOrder = -10;
+
   const luz = new THREE.DirectionalLight(0xffffff, C.luz);
   luz.position.set(-400, 600, 900);
 
-  scene.add(fondo, luz);
+  scene.add(fondo, estudio, luz);
 
   const mats = [matCara, matLado];
 
@@ -598,6 +647,39 @@ function iniciar(cont) {
 
   let camX = 0, camY = 0;
   const raton = { x: 0, y: 0, hay: false, abajo: false };
+
+  /* ---------- fondo de estudio ---------- */
+
+  const estudioOn = () => !!(C.nube.estudio && C.nube.estudio.activo);
+
+  /* activa/desactiva el estudio; mientras está activo el fondo azul con texto se oculta */
+  function ponerEstudio(on) {
+
+    const v = !!on && estudioOn();
+
+    estudio.visible = v;
+    fondo.visible = !v;
+
+    /* el plano 'Fondo_blanco' del modelo sobra mientras el estudio cubre la pantalla */
+    if (glb) {
+      glb.traverse((o) => {
+        if (o.isMesh && o.userData.tipo === 'fondo') o.visible = !v;
+      });
+    }
+  }
+
+  /* el plano sigue a la cámara y cubre siempre toda la vista (también al bajar por el tubo) */
+  function actualizarEstudio() {
+
+    if (!estudio.visible) return;
+
+    const zf = -D * 0.9;
+    const dist = camera.position.z - zf;
+    const alto = 2 * dist * Math.tan(THREE.MathUtils.degToRad(C.fov / 2));
+
+    estudio.position.set(camera.position.x, camera.position.y, zf);
+    estudio.scale.set(alto * (W / H) * 1.5, alto * 1.5, 1);
+  }
 
   /* ---------- GPU: solo al despertar ---------- */
 
@@ -808,6 +890,7 @@ function iniciar(cont) {
 
     if (!roto) crearPanel();
 
+    actualizarEstudio();
     dibujar();
   }
 
@@ -1196,6 +1279,8 @@ function iniciar(cont) {
 
     matEmb.luz = new THREE.MeshBasicMaterial({ color: 0x1a3cff, toneMapped: false });
 
+    /* fondo blanco del modelo (solo se ve si estudio.activo = false) */
+    matEmb.fondo = new THREE.MeshBasicMaterial({ color: new THREE.Color(E.colorFondoModelo), toneMapped: false, transparent: true, opacity: 0, depthWrite: true });
     matEmb.plano = new THREE.MeshBasicMaterial({ color: E.colorPlataforma, side: THREE.DoubleSide, toneMapped: false });
 
     matEmb.sombra = new THREE.MeshBasicMaterial({
@@ -1253,7 +1338,8 @@ function iniciar(cont) {
 
           const n = ((o.material && o.material.name) || o.name || '').toLowerCase();
 
-          o.userData.tipo = n.includes('plataforma') ? 'plano'
+          o.userData.tipo = n.includes('fondo') ? 'fondo'
+            : n.includes('plataforma') ? 'plano'
             : n.includes('cristal') ? 'cristal'
             : n.includes('metal') ? 'cromo'
             : n.includes('luz') ? 'luz'
@@ -1320,7 +1406,11 @@ function iniciar(cont) {
     glb.scale.setScalar(s);
 
     glb.traverse((o) => {
-      if (o.isMesh) o.material = M[o.userData.tipo] || M.plastico;
+      if (!o.isMesh) return;
+      o.material = M[o.userData.tipo] || M.plastico;
+
+      /* con el estudio activo, el plano 'Fondo_blanco' del modelo se oculta */
+      if (o.userData.tipo === 'fondo') o.visible = !estudio.visible;
     });
 
     emb.grupo.add(glb);
@@ -1619,6 +1709,21 @@ function iniciar(cont) {
     emb.grupo.scale.setScalar(U);
     emb.grupo.position.y = caida.fy * U;
 
+    /* fondo blanco del modelo (solo si el estudio está desactivado): aparece al subir el embudo y se va al bajar */
+    const mf = matEmb && matEmb.fondo;
+
+    if (mf) {
+
+      const q = caida.bajando ? 1 - k : k;
+      const op = q * q * (3 - 2 * q);
+      const opaco = op > 0.999;
+
+      /* opaco del todo en cuanto termina: así las esferas de cristal lo ven al refractar */
+      if (mf.transparent === opaco) { mf.transparent = !opaco; mf.needsUpdate = true; }
+
+      mf.opacity = opaco ? 1 : op;
+    }
+
     if (caida.bajando && k >= 1) {
       emb.grupo.visible = false;
       caida = null;
@@ -1672,6 +1777,10 @@ function iniciar(cont) {
     });
 
     crearNube();
+
+    /* secciones 9 a 12: fondo de estudio blanco */
+    ponerEstudio(true);
+    actualizarEstudio();
 
     if (C.nube.ocultarTexto) {
       textoOculto = true;
@@ -1736,6 +1845,7 @@ function iniciar(cont) {
     tVuelta = 0;
 
     /* vuelven el fondo azul con el texto y la luz del cristal */
+    ponerEstudio(false);
     textoOculto = false;
     luz.intensity = C.luz;
     pintarFondo();
@@ -2207,6 +2317,9 @@ function iniciar(cont) {
       moviendo = true;
     }
 
+    /* el plano de estudio acompaña a la cámara */
+    actualizarEstudio();
+
     dibujar();
 
     raf = (roto || moviendo) ? requestAnimationFrame(bucle) : null;
@@ -2265,6 +2378,9 @@ function iniciar(cont) {
     enNube = false;
     vuelta = false;
     tNube = 0;
+
+    /* se retira el fondo de estudio y vuelve el fondo azul */
+    ponerEstudio(false);
 
     if (textoOculto) {
       textoOculto = false;
@@ -2407,7 +2523,7 @@ function iniciar(cont) {
       entrar(true);
       transformar();
       iniciarCaida();
-      flujoIniciar(s === idx + 4 ? 2 : 1);   // 11: cámara a la mitad del tubo · 12: la salida en el centro (el fondo blanco cubre las dos)
+      flujoIniciar(s === idx + 4 ? 2 : 1);   // 11: cámara a la mitad del tubo · 12: la salida en el centro (el estudio cubre las dos)
     } else {
       salir();
 
@@ -2450,6 +2566,7 @@ function iniciar(cont) {
     flujo: flujoIniciar,
     sinFlujo: flujoDetener,
     embudo: () => emb,
+    estudio,
     escena: scene,
     camara: camera
   };
