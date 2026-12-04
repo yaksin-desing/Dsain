@@ -785,59 +785,108 @@ body.nav-fondo .barra_nav {
     }
   }
 
-  #section_tres {
-    @include center-flex;
-    background: white;
-    color: $colorp;
-    z-index: 10;
 
-    .contenido-central {
+
+#section_tres {
+  @include center-flex;
+
+  background: white;
+  color: $colorp;
+  z-index: 10;
+
+  position: relative;
+  overflow: hidden;
+
+  .contenido-central {
+    position: relative;
+
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+
+    width: 81vw;
+    height: 68vh;
+
+    margin: 0 auto;
+    text-align: left;
+    overflow: visible;
+
+    /* --------------------------------
+       IMAGEN - LADO DERECHO
+    -------------------------------- */
+
+        
+
+
+    .cont_imagensecciondos {
+      position: absolute;
+
+      right: 0;
+      bottom: -18vh;
+
+      width: 72%;
+      height: 92vh;
+
       display: flex;
-      flex-direction: row;
-      align-items: stretch; // las dos columnas miden lo mismo de alto
-      gap: 0.8vw;
-      width: 67vw;
-      height: 66vh; // tamaño propio: la retícula lo usa como referencia
-      text-align: left; // antes estaba en center
+      justify-content: center;
+      align-items: flex-end;
 
-      /* ---- columna de la foto ---- */
-      .cont_imagensecciondos {
-        position: relative;
-        flex: 0 0 38%; // ancho de la columna de la foto
+      overflow: visible;
+      
+
+      img {
+        display: block;
+        width: 100%;
         height: 100%;
-        overflow: hidden;
 
-        img {
-          display: block;
-          width: 100%;
-          height: 100%; // llena el alto de la caja
-          object-fit: cover; // recorta lo que sobre, sin deformar
-          object-position: center top;
-        }
+        object-fit: contain;
+        object-position: center bottom;
       }
     }
 
-    /* ---- columna de texto ---- */
+    /* --------------------------------
+       TEXTO - LADO IZQUIERDO
+    -------------------------------- */
+
     .cont_parrafossecciondos {
-      flex: 1;
-      min-width: 0;
+      position: relative;
+
+      width: 42%;
+      height: 100%;
+
       display: flex;
       flex-direction: column;
+      justify-content: flex-start;
+
+      z-index: 2;
 
       h2 {
-        margin: 0;
+        width: 100%;
+        max-width: 430px;
+
+        margin: 0 0 1vw 0;
+
         font-family: "bold";
-        font-size: 3vw;
-        line-height: 1;
+        font-size: clamp(30px, 2.45vw, 44px);
+        line-height: 1.32;
+
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+
         text-align: left;
         color: $colorp;
       }
 
       p {
-        margin: 0 0 1.2em;
+        width: 100%;
+
+        margin: 0 0 1.15em 0;
+
         font-family: "light";
-        font-size: 1.1vw;
-        line-height: 1;
+        font-size: 0.95vw;
+        line-height: 1.25;
+
+        text-align: left;
         color: $colorp;
 
         strong {
@@ -851,6 +900,31 @@ body.nav-fondo .barra_nav {
       }
     }
   }
+
+    .etiquetas-reticula {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .etiqueta-esquina {
+    position: absolute;
+    left: 0;
+    top: 0;
+    margin: 0;
+    font-family: "Regular";
+    font-size: clamp(10px, 0.85vw, 15px);
+    line-height: 1.25;
+    color: $colorp;
+    white-space: nowrap;
+    text-align: left;
+  }
+
+
+}
+
+
 
   // las secciones del tubo son transparentes: se ve la capa fija del canvas
   .seccion_extra.seccion_tubo {

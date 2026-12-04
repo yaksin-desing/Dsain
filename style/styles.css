@@ -637,60 +637,100 @@ body.nav-fondo .barra_nav .cont_menu .contd_menu .cont_boton_menu:hover {
   background: white;
   color: #0004ee;
   z-index: 10;
+  position: relative;
+  overflow: hidden;
 }
 .abautmepage #section_tres .contenido-central {
+  position: relative;
   display: flex;
   flex-direction: row;
-  align-items: stretch;
-  gap: 0.8vw;
-  width: 67vw;
-  height: 66vh;
+  align-items: flex-start;
+  width: 81vw;
+  height: 68vh;
+  margin: 0 auto;
   text-align: left;
-  /* ---- columna de la foto ---- */
+  overflow: visible;
+  /* --------------------------------
+     IMAGEN - LADO DERECHO
+  -------------------------------- */
 }
 .abautmepage #section_tres .contenido-central .cont_imagensecciondos {
-  position: relative;
-  flex: 0 0 38%;
-  height: 100%;
-  overflow: hidden;
+  position: absolute;
+  right: 0;
+  bottom: -18vh;
+  width: 72%;
+  height: 92vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  overflow: visible;
 }
 .abautmepage #section_tres .contenido-central .cont_imagensecciondos img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center top;
+  object-fit: contain;
+  object-position: center bottom;
 }
-.abautmepage #section_tres {
-  /* ---- columna de texto ---- */
+.abautmepage #section_tres .contenido-central {
+  /* --------------------------------
+     TEXTO - LADO IZQUIERDO
+  -------------------------------- */
 }
-.abautmepage #section_tres .cont_parrafossecciondos {
-  flex: 1;
-  min-width: 0;
+.abautmepage #section_tres .contenido-central .cont_parrafossecciondos {
+  position: relative;
+  width: 42%;
+  height: 100%;
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
+  z-index: 2;
 }
-.abautmepage #section_tres .cont_parrafossecciondos h2 {
-  margin: 0;
+.abautmepage #section_tres .contenido-central .cont_parrafossecciondos h2 {
+  width: 100%;
+  max-width: 430px;
+  margin: 0 0 1vw 0;
   font-family: "bold";
-  font-size: 3vw;
-  line-height: 1;
+  font-size: clamp(30px, 2.45vw, 44px);
+  line-height: 1.32;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
   text-align: left;
   color: #0004ee;
 }
-.abautmepage #section_tres .cont_parrafossecciondos p {
-  margin: 0 0 1.2em;
+.abautmepage #section_tres .contenido-central .cont_parrafossecciondos p {
+  width: 100%;
+  margin: 0 0 1.15em 0;
   font-family: "light";
-  font-size: 1.1vw;
-  line-height: 1;
+  font-size: 0.95vw;
+  line-height: 1.25;
+  text-align: left;
   color: #0004ee;
 }
-.abautmepage #section_tres .cont_parrafossecciondos p strong {
+.abautmepage #section_tres .contenido-central .cont_parrafossecciondos p strong {
   font-family: "Medium";
   font-weight: normal;
 }
-.abautmepage #section_tres .cont_parrafossecciondos p:last-child {
+.abautmepage #section_tres .contenido-central .cont_parrafossecciondos p:last-child {
   margin-bottom: 0;
+}
+.abautmepage #section_tres .etiquetas-reticula {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.abautmepage #section_tres .etiqueta-esquina {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  font-family: "Regular";
+  font-size: clamp(10px, 0.85vw, 15px);
+  line-height: 1.25;
+  color: #0004ee;
+  white-space: nowrap;
+  text-align: left;
 }
 .abautmepage .seccion_extra.seccion_tubo {
   background: transparent;

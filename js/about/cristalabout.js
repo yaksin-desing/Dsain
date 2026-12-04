@@ -17,16 +17,81 @@ import { VERTICE, FRAGMENTO_VIDRIO, FRAGMENTO_CROMO } from './shadersembudo.js';
      · Ajustes en ANIM.cristal.nube.estudio (activo, centro, borde, radio, altura).
      · El plano 'Fondo_blanco' del modelo se oculta mientras el estudio está activo.
 
+   MONEDAS (secciones 11 y 12):
+     · Cada esfera que se desvanece al final del tubo deja una moneda que cae y desaparece.
+     · Cada moneda que aparece dispara el golpe de la salida (base plástica + disco metálico),
+       copiado de la animación de Blender. Ajustes en PULSO_SALIDA.
+     · Ajustes en ANIM.cristal.nube.moneda (modelo, diametro, gravedad, vida, maximo...).
+
    Marcado (dentro de la sección 8):
      <section ... data-cristal>
        <div class="escena-cristal"><canvas></canvas></div>
 
    Eventos: escucha 'secciones:cambio' y 'tubo:fondo'; emite 'cristal:roto' y 'cristal:nube'.
-   Consola: cristalAbout.romper() / .reiniciar() / .transformar() / .config
+   Consola: cristalAbout.romper() / .reiniciar() / .transformar() / .monedas() / .golpe() / .config
    Ajustes en ANIM.cristal (animaciones.js).
    ========================================================= */
 
 const A_ANIM = window.ANIM || {};
+
+/* =========================================================
+   GOLPE DE LA SALIDA (copiado de la animación de Blender)
+   Cada vez que se llama golpe(), la base plástica y el disco
+   metálico dan un pulso hacia arriba. Si caen varias monedas
+   seguidas, los pulsos se combinan sin saltos.
+   Valores en unidades del modelo (= metros de Blender).
+   ========================================================= */
+const PULSO_SALIDA = {
+  fps: 24,
+  piezas: [
+    // nombre del objeto en el .glb, altura del pico, frame del pico, frame final (desde el frame 1)
+    { nombre: 'Salida_base_plastica', altura: 0.08, pico: 3, fin: 7 },
+    { nombre: 'Salida_disco_metal',   altura: 0.03, pico: 4, fin: 7 },
+  ],
+  intensidad: 1,   // multiplica la altura (2 = golpe el doble de fuerte)
+};
+
+function crearPulsoSalida(raiz) {
+  const P = PULSO_SALIDA;
+  const suave = (k) => 0.5 - 0.5 * Math.cos(Math.PI * k);   // ease in-out (igual que las curvas AUTO de Blender)
+
+  const piezas = P.piezas.map((d) => {
+    const obj = raiz.getObjectByName(d.nombre);
+    if (!obj) console.warn('Pulso salida: no encontré', d.nombre, 'en el modelo');
+    return obj ? { ...d, obj, y0: obj.position.y } : null;
+  }).filter(Boolean);
+
+  const golpes = [];   // segundos transcurridos de cada golpe activo
+  const durMax = Math.max(...P.piezas.map((d) => d.fin)) / P.fps;
+
+  function curva(d, t) {   // t en segundos → desplazamiento
+    const f = t * P.fps;
+    if (f <= 0 || f >= d.fin) return 0;
+    const k = f < d.pico ? suave(f / d.pico) : 1 - suave((f - d.pico) / (d.fin - d.pico));
+    return d.altura * P.intensidad * k;
+  }
+
+  return {
+    golpe() { golpes.push(0); },
+    update(dt) {
+      if (!piezas.length) return;
+      for (let i = golpes.length - 1; i >= 0; i--) {
+        golpes[i] += dt;
+        if (golpes[i] > durMax) golpes.splice(i, 1);
+      }
+      for (const p of piezas) {
+        let off = 0;
+        for (const t of golpes) off = Math.max(off, curva(p, t));   // varios golpes: manda el más alto
+        p.obj.position.y = p.y0 + off;
+      }
+    },
+    /* deja las piezas en su sitio original (al salir de la sección o limpiar monedas) */
+    reset() {
+      golpes.length = 0;
+      for (const p of piezas) p.obj.position.y = p.y0;
+    },
+  };
+}
 
 const DEF = {
   zIndex: 50,               // por encima del tubo (2) y por debajo de la barra de navegación (1000)
@@ -173,7 +238,26 @@ const DEF = {
       intervalo: 0.7,         // segundos entre una esfera y la siguiente
       velTubo: 0.1,           // tope de velocidad dentro del tubo (por paso de 60 Hz)
       radioMax: 0.7,          // las esferas más grandes se encogen a este radio para caber en el cuello
-      desvanecer: 0.45        // segundos que tarda cada esfera en desvanecerse al llegar al final
+      /* final del tubo: CUÁNDO empieza la esfera a encogerse y CUÁNTO tarda en desaparecer */
+      finTubo: 1,           // altura (en metros de Blender) por encima del disco de salida donde empieza a encogerse
+                              //   (más = antes, más arriba en el tubo · 0 = justo al tocar el disco · el disco está ~0.25 bajo el centro de la cámara de cristal)
+      desvanecer: 0.2        // segundos que tarda cada esfera en encogerse hasta desaparecer (más = más lento)
+    },
+
+    /* monedas: cada esfera que llega al final del tubo se convierte en una moneda */
+    moneda: {
+      activa: true,
+      modelo: '../../src/objt/piedepagina/monedadsain.glb',   // RUTA del modelo de la moneda, relativa a este archivo
+      diametro: 1.1,          // tamaño de la moneda en unidades de la simulación (las esferas miden hasta 1.4)
+      orientacion: [0, 0, 0], // rotación inicial del modelo en grados [x, y, z], para dejarla de frente
+      aparicion: 0.45,        // segundos que tarda en crecer (se solapa con el desvanecer de la esfera)
+      gravedad: 0.0025,       // caída por paso de 60 Hz (0 = se queda flotando donde aparece)
+      herencia: 0.6,          // fracción de la velocidad de la esfera que conserva
+      giro: 3,                // giro alrededor del eje vertical (rad/s)
+      vida: 3.2,              // segundos hasta que desaparece
+      desvanecer: 0.5,        // segundos del fundido final
+      reflejo: 1.6,           // intensidad de los reflejos del entorno sobre el metal
+      maximo: 20              // tope de monedas a la vez: si se supera, se quita la más antigua
     },
 
     ocultarTexto: true
@@ -603,6 +687,10 @@ function iniciar(cont) {
 
   scene.add(panel, grupo);
 
+  /* monedas (secciones 11 y 12): en coordenadas del mundo */
+  const grupoMonedas = new THREE.Group();
+  scene.add(grupoMonedas);
+
   /* ---------- estado ---------- */
 
   let renderer = null;
@@ -644,6 +732,13 @@ function iniciar(cont) {
   let caida = null;         // { g: gravedad activa, bajando, fy, desde, t, dur }
   let glb = null;           // escena del modelo de Blender, ya cargada
   let glbPromesa = null;
+  let pulsoSalida = null;   // golpe de la base plástica y el disco metálico (se crea al cargar el modelo)
+
+  /* monedas */
+  let monedaBase = null;     // modelo normalizado (tamaño 1, centrado)
+  let monedaPromesa = null;
+  let monedas = [];          // { obj, p, v, w, t }
+  let envEstudio = null;     // entorno brillante del cristal grande: lo usan las monedas
 
   let camX = 0, camY = 0;
   const raton = { x: 0, y: 0, hay: false, abajo: false };
@@ -698,6 +793,7 @@ function iniciar(cont) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, C.pixelRatioMax));
 
     const env = crearEntorno(renderer);
+    envEstudio = env;
 
     matCara.envMap = env;
     matLado.envMap = env;
@@ -1366,6 +1462,9 @@ function iniciar(cont) {
         gltf.scene.userData.glb = true;
         glb = gltf.scene;
 
+        /* golpe de la salida: guarda la posición original de la base y el disco */
+        pulsoSalida = crearPulsoSalida(glb);
+
         log('modelo cargado', url);
 
         /* si el embudo ya está en pantalla, se le pone el modelo */
@@ -1469,6 +1568,8 @@ function iniciar(cont) {
       matEmb[k].dispose();
       delete matEmb[k];
     }
+
+    monedasLimpiar();
   }
 
   /* sección 9 → 10: el embudo sube y las esferas caen sobre él */
@@ -1512,6 +1613,181 @@ function iniciar(cont) {
     caida.desde = caida.fy;
     caida.t = 0;
     caida.dur = Math.max(0.1, C.nube.embudo.bajada);
+  }
+
+  /* ---------- monedas ---------- */
+
+  /* modelo de la moneda (.glb): se carga una sola vez y se normaliza a tamaño 1, centrado */
+  function cargarMoneda() {
+
+    const M = C.nube.moneda;
+
+    if (!M || !M.activa || monedaBase || monedaPromesa || !M.modelo) return monedaPromesa;
+
+    const url = new URL(M.modelo, import.meta.url).href;
+
+    monedaPromesa = import('three/addons/loaders/GLTFLoader.js')
+      .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(url))
+      .then((gltf) => {
+
+        const d = Math.PI / 180;
+        const modelo = gltf.scene;
+        const envoltura = new THREE.Group();
+
+        modelo.rotation.set(M.orientacion[0] * d, M.orientacion[1] * d, M.orientacion[2] * d);
+        envoltura.add(modelo);
+        envoltura.updateMatrixWorld(true);
+
+        const caja = new THREE.Box3().setFromObject(envoltura);
+        const centro = caja.getCenter(new THREE.Vector3());
+        const tam = caja.getSize(new THREE.Vector3());
+
+        /* centrada en el origen y con su lado mayor = 1 */
+        modelo.position.sub(centro);
+        envoltura.scale.setScalar(1 / Math.max(tam.x, tam.y, tam.z, 1e-6));
+
+        /* reflejos del entorno brillante sobre los materiales del modelo */
+        envoltura.traverse((o) => {
+
+          if (!o.isMesh) return;
+
+          o.frustumCulled = false;
+
+          for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
+            if (!m) continue;
+            if ('envMap' in m) {
+              m.envMap = envEstudio;
+              m.envMapIntensity = M.reflejo;
+            }
+            m.needsUpdate = true;
+          }
+        });
+
+        /* mismo ajuste azul aplicado a la cara 'carasimbolo' del modelo de moneda */
+        const caraSimbolo = modelo.getObjectByName('carasimbolo');
+        const baseMaterialColor = new THREE.MeshStandardMaterial({
+          metalness: 0.3,
+          roughness: 0.6
+        });
+
+        if (caraSimbolo) {
+          caraSimbolo.traverse((child) => {
+            if (!child.isMesh) return;
+
+            const value = Math.random() * 0.8 + 0.5;
+            const color = new THREE.Color(0, 0, value);
+
+            child.material = baseMaterialColor.clone();
+            child.material.color = color;
+
+            /* conserva los reflejos del entorno también en el material nuevo */
+            if ('envMap' in child.material) {
+              child.material.envMap = envEstudio;
+              child.material.envMapIntensity = M.reflejo;
+            }
+
+            child.material.needsUpdate = true;
+          });
+        }
+
+        const base = new THREE.Group();
+        base.add(envoltura);
+        monedaBase = base;
+
+        log('moneda cargada', url, { tamanoOriginal: tam.toArray().map((v) => +v.toFixed(3)) });
+      })
+      .catch((err) => {
+        monedaPromesa = null;   // permite reintentar más tarde
+        console.error('[cristal] no se pudo cargar el modelo de la moneda:', url, err);
+      });
+
+    return monedaPromesa;
+  }
+
+  function quitarMoneda(i) {
+    grupoMonedas.remove(monedas[i].obj);
+    monedas.splice(i, 1);
+  }
+
+  /* la esfera empieza a desvanecerse al final del tubo: en su sitio aparece una moneda */
+  function monedaAparecer(o) {
+
+    const M = C.nube.moneda;
+
+    if (!M || !M.activa || !monedaBase) return;
+
+    /* tope de monedas: se quita la más antigua */
+    const maximo = Math.max(1, M.maximo || 20);
+    while (monedas.length >= maximo) quitarMoneda(0);
+
+    const U = cajaNube().s;
+    const obj = new THREE.Group();
+
+    obj.add(monedaBase.clone(true));   // comparte geometría y materiales: no se duplica memoria
+    obj.position.set(o.p.x * U, o.p.y * U, o.p.z * U);
+    /* orientación inicial aleatoria entre 50 y 180 grados */
+    const giroY = THREE.MathUtils.randFloat(50, 180) * Math.PI / 180;
+    obj.rotation.set(giroY, 0, 0);
+
+    /* velocidad de giro continuo sobre el eje Y: radianes por segundo */
+    const velocidadGiroY = THREE.MathUtils.randFloat(2, 5) * (Math.random() < 0.5 ? -1 : 1);
+    obj.scale.setScalar(1e-4);
+
+    grupoMonedas.add(obj);
+
+    monedas.push({
+      obj,
+      p: o.p.clone(),
+      v: o.v.clone().multiplyScalar(M.herencia),
+      /* giro lineal y continuo alrededor del eje Y mientras cae */
+      w: new THREE.Vector3(0, velocidadGiroY, 0),
+      t: 0
+    });
+
+    /* cada moneda nueva: golpe de la base plástica y el disco metálico (animación de Blender) */
+    if (pulsoSalida) pulsoSalida.golpe();
+  }
+
+  /* caída, giro, crecimiento y fundido de cada moneda; al acabar su vida se elimina */
+  function monedasActualizar(dt) {
+
+    if (!monedas.length) return;
+
+    const M = C.nube.moneda;
+    const U = cajaNube().s;
+
+    for (let i = monedas.length - 1; i >= 0; i--) {
+
+      const c = monedas[i];
+
+      c.t += dt;
+
+      c.v.y -= M.gravedad * dt * 60;
+      c.p.addScaledVector(c.v, dt * 60);
+
+      c.obj.position.set(c.p.x * U, c.p.y * U, c.p.z * U);
+      c.obj.rotateX(c.w.x * dt);
+      c.obj.rotateY(c.w.y * dt);
+      c.obj.rotateZ(c.w.z * dt);
+
+      const crece = Math.max(0, easeOutBack(clamp01(c.t / M.aparicion)));
+      const k = clamp01((c.t - (M.vida - M.desvanecer)) / M.desvanecer);
+      const fin = 1 - k * k * (3 - 2 * k);
+
+      c.obj.scale.setScalar(Math.max(1e-4, M.diametro * U * crece * fin));
+
+      if (c.t >= M.vida) quitarMoneda(i);
+    }
+  }
+
+  function monedasLimpiar() {
+
+    for (const c of monedas) grupoMonedas.remove(c.obj);
+
+    monedas = [];
+
+    /* la base y el disco vuelven a su sitio si quedó un golpe a medias */
+    if (pulsoSalida) pulsoSalida.reset();
   }
 
   /* ---------- sección 11: flujo por el tubo ---------- */
@@ -1633,7 +1909,7 @@ function iniciar(cont) {
     if (flujo.t >= F.intervalo && flujoLiberar()) flujo.t = 0;
 
     /* al llegar al final del modelo se desvanece y se recicla */
-    const yFin = emb.col.yFondo + 0.9 * emb.col.escala;    // un poco antes del disco de salida, para que se vea desaparecer
+    const yFin = emb.col.yFondo + (F.finTubo ?? 0.9) * emb.col.escala;    // altura donde empieza a encogerse (ANIM.cristal.nube.flujo.finTubo)
 
     for (const o of oct) {
 
@@ -1648,6 +1924,7 @@ function iniciar(cont) {
 
       } else if (o.enTubo && o.p.y - caida.fy < yFin) {
         o.desv = 1e-6;
+        monedaAparecer(o);          // la esfera se desvanece y en su sitio aparece una moneda
       }
     }
   }
@@ -1790,6 +2067,7 @@ function iniciar(cont) {
     arrancar();
 
     cargarModelo();                   // el .glb se descarga mientras el usuario está en la sección 9
+    cargarMoneda();                   // y el de la moneda
 
     window.dispatchEvent(new CustomEvent('cristal:nube'));
   }
@@ -1839,6 +2117,8 @@ function iniciar(cont) {
       m.visible = false;
       m.scale.setScalar(1e-4);
     }
+
+    monedasLimpiar();
 
     enNube = false;
     vuelta = true;
@@ -2108,6 +2388,12 @@ function iniciar(cont) {
     /* sección 11: esferas de una en una por el tubo */
     flujoActualizar(dt);
 
+    /* monedas que salen al final del tubo */
+    monedasActualizar(dt);
+
+    /* golpe de la base plástica y el disco metálico de la salida */
+    if (pulsoSalida) pulsoSalida.update(dt);
+
     /* física a paso fijo de 60 Hz */
     nbAcc = Math.min(nbAcc + dt, 4 / 60);
     let tt = tNube - nbAcc;
@@ -2142,6 +2428,7 @@ function iniciar(cont) {
         px: o && +(o.p.x * U).toFixed(1),
         py: o && +(o.p.y * U).toFixed(1),
         escalaPx: o && +(o.r * o.e * U).toFixed(1),
+        monedas: monedas.length,
         NaN: oct.some((q) => !Number.isFinite(q.p.x + q.p.y + q.p.z)),
         triangulos: renderer.info.render.triangles,
         opacidadCont: getComputedStyle(cont).opacity,
@@ -2373,6 +2660,7 @@ function iniciar(cont) {
 
     flujoReset();
     liberarEmbudo();
+    monedasLimpiar();
 
     oct = [];
     enNube = false;
@@ -2566,6 +2854,9 @@ function iniciar(cont) {
     flujo: flujoIniciar,
     sinFlujo: flujoDetener,
     embudo: () => emb,
+    monedas: () => monedas.length,
+    golpe: () => { if (pulsoSalida) pulsoSalida.golpe(); },   // prueba en consola: cristalAbout.golpe()
+    pulso: PULSO_SALIDA,                                      // en vivo: cristalAbout.pulso.intensidad = 2
     estudio,
     escena: scene,
     camara: camera

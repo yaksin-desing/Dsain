@@ -1549,3 +1549,68 @@ window.pasilloImagePlane = imagePlane;
   document.addEventListener('visibilitychange', evaluarVisibilidad);
   reanudarEscena();
 }
+
+/* =========================================================
+   Etiquetas ancladas a las intersecciones de la retícula (sección 3)
+   Lee dónde están los 4 puntos de la retícula fija y coloca cada
+   [data-esquina] junto a su intersección. Sigue a la retícula aunque
+   se mueva o se anime, y se adapta a cualquier pantalla.
+   data-esquina: "sup-izq" | "sup-der" | "inf-izq" | "inf-der"
+   ========================================================= */
+{
+  const AJUSTE = {
+    separacionX: 0.8,     // distancia a la derecha del punto (vw)
+    separacionY: 0.5,     // distancia hacia abajo del punto (vw)
+    seguirOpacidad: true, // aparecen/desaparecen junto con la retícula
+  };
+
+  const seccion = document.getElementById('section_tres');
+  const svg = document.querySelector('.reticula-svg');
+  const puntos = svg ? [...svg.querySelectorAll('.punto-guia')] : [];
+  const capa = seccion ? seccion.querySelector('.etiquetas-reticula') : null;
+  const etiquetas = capa ? [...capa.querySelectorAll('[data-esquina]')] : [];
+
+  if (seccion && svg && capa && puntos.length >= 4 && etiquetas.length) {
+    const esquinas = () => {
+      const c = [];
+      for (const p of puntos) {
+        const r = p.getBoundingClientRect();
+        if (r.width > 0) c.push({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+      }
+      if (c.length < 4) return null;
+      const xs = c.map((p) => p.x), ys = c.map((p) => p.y);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs);
+      const y0 = Math.min(...ys), y1 = Math.max(...ys);
+      if (x1 - x0 < 50 || y1 - y0 < 50) return null; // retícula aún sin colocar
+      return {
+        'sup-izq': { x: x0, y: y0 }, 'sup-der': { x: x1, y: y0 },
+        'inf-izq': { x: x0, y: y1 }, 'inf-der': { x: x1, y: y1 },
+      };
+    };
+
+    const actualizar = () => {
+      const e = esquinas();
+      const rs = capa.getBoundingClientRect(); // medir respecto a la propia capa, esté donde esté
+      const dx = (innerWidth * AJUSTE.separacionX) / 100;
+      const dy = (innerWidth * AJUSTE.separacionY) / 100;
+      for (const el of etiquetas) {
+        const p = e && e[el.dataset.esquina];
+        if (!p) { el.style.display = 'none'; continue; }
+        el.style.display = '';
+        el.style.left = (p.x - rs.left + dx) + 'px'; // left/top (no transform) para no chocar con GSAP
+        el.style.top = (p.y - rs.top + dy) + 'px';
+      }
+      if (AJUSTE.seguirOpacidad) capa.style.opacity = getComputedStyle(svg).opacity;
+    };
+
+    // solo trabaja mientras la sección 3 está en pantalla
+    let raf = 0;
+    const bucle = () => { actualizar(); raf = requestAnimationFrame(bucle); };
+    new IntersectionObserver(([en]) => {
+      if (en.isIntersecting) { if (!raf) bucle(); }
+      else { cancelAnimationFrame(raf); raf = 0; }
+    }).observe(seccion);
+
+    actualizar();
+  }
+}
