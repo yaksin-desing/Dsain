@@ -767,21 +767,22 @@ body.nav-fondo .barra_nav {
         overflow-wrap: break-word;
       }
 
-      .ancla-linea {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 270px; /* ancho del párrafo */
-        margin: 0;
-        transform-origin: 0 0; /* gira desde el punto de anclaje */
-        -webkit-font-smoothing: antialiased;
-        text-rendering: optimizeLegibility;
-        pointer-events: none;
-        font-size: 0.9vw;
-        text-align: right;
-        font-family: "light";
-        letter-spacing: 0.05em;
-      }
+.ancla-linea {
+  position: absolute;
+  top: 0;
+  left: auto;      // antes: 0. Ahora el anclaje es por el borde derecho
+  right: 0;        // el JS lo reemplaza en cada fotograma
+  width: 270px;    /* ancho del párrafo */
+  margin: 0;
+  transform: none; // ya no se usa rotate/translate
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  pointer-events: none;
+  font-size: 0.9vw;
+  text-align: right; // el borde derecho del texto queda junto a la línea
+  font-family: "light";
+  letter-spacing: 0.05em;
+}
     }
   }
 

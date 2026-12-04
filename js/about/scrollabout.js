@@ -108,57 +108,57 @@ if (!A) {
 
     /* ---- logo de la barra ---- */
 
-const logoEl = CFG.logo ? document.querySelector(CFG.logo.selector) : null;
-const logoOriginal = logoEl ? logoEl.getAttribute('src') : '';
+    const logoEl = CFG.logo ? document.querySelector(CFG.logo.selector) : null;
+    const logoOriginal = logoEl ? logoEl.getAttribute('src') : '';
 
-let logoActual = logoOriginal;
-let logoTimer = null;
+    let logoActual = logoOriginal;
+    let logoTimer = null;
 
-/* precarga todos los logos para que el cambio sea inmediato */
-if (logoEl) {
-  [CFG.logo.alternativo, ...Object.values(CFG.logo.porSeccion || {})]
-    .filter(Boolean)
-    .forEach((url) => { const pre = new Image(); pre.src = url; });
-}
+    /* precarga todos los logos para que el cambio sea inmediato */
+    if (logoEl) {
+      [CFG.logo.alternativo, ...Object.values(CFG.logo.porSeccion || {})]
+        .filter(Boolean)
+        .forEach((url) => { const pre = new Image(); pre.src = url; });
+    }
 
-/* qué logo corresponde a cada sección (porSeccion tiene prioridad) */
-function srcLogoPara(indiceSeccion) {
+    /* qué logo corresponde a cada sección (porSeccion tiene prioridad) */
+    function srcLogoPara(indiceSeccion) {
 
-  const L = CFG.logo;
+      const L = CFG.logo;
 
-  if (L.porSeccion && L.porSeccion[indiceSeccion]) return L.porSeccion[indiceSeccion];
+      if (L.porSeccion && L.porSeccion[indiceSeccion]) return L.porSeccion[indiceSeccion];
 
-  return (indiceSeccion + 1 >= L.desde && L.alternativo) ? L.alternativo : logoOriginal;
-}
+      return (indiceSeccion + 1 >= L.desde && L.alternativo) ? L.alternativo : logoOriginal;
+    }
 
-function cambiarLogo(indiceSeccion) {
+    function cambiarLogo(indiceSeccion) {
 
-  if (!logoEl) return;
+      if (!logoEl) return;
 
-  const destino = srcLogoPara(indiceSeccion);
+      const destino = srcLogoPara(indiceSeccion);
 
-  if (destino === logoActual) return;
+      if (destino === logoActual) return;
 
-  logoActual = destino;
+      logoActual = destino;
 
-  clearTimeout(logoTimer);
+      clearTimeout(logoTimer);
 
-  const d = CFG.logo.fade;
+      const d = CFG.logo.fade;
 
-  logoEl.style.transition = 'opacity ' + d + 's ease';
-  logoEl.style.opacity = '0';
+      logoEl.style.transition = 'opacity ' + d + 's ease';
+      logoEl.style.opacity = '0';
 
-  logoTimer = setTimeout(() => {
-    logoEl.setAttribute('src', destino);
-    logoEl.style.opacity = '1';
-  }, d * 700);
-}
+      logoTimer = setTimeout(() => {
+        logoEl.setAttribute('src', destino);
+        logoEl.style.opacity = '1';
+      }, d * 700);
+    }
 
-/* clase nav-fondo en <body>: activa los colores de la barra definidos en el SCSS */
-function marcarNav(indiceSeccion) {
-  const lista = (A.nav && A.nav.fondoEn) || [];
-  document.body.classList.toggle('nav-fondo', lista.includes(indiceSeccion));
-}
+    /* clase nav-fondo en <body>: activa los colores de la barra definidos en el SCSS */
+    function marcarNav(indiceSeccion) {
+      const lista = (A.nav && A.nav.fondoEn) || [];
+      document.body.classList.toggle('nav-fondo', lista.includes(indiceSeccion));
+    }
 
     function ir(n) {
 
@@ -479,9 +479,9 @@ function marcarNav(indiceSeccion) {
         /* elementos que solo aparecen con fundido (imágenes, contenedores) */
         if (el.hasAttribute('data-aparecer')) {
 
-          const dur   = leerNumero(el, 'data-duracion', 1);
-          const dly   = leerNumero(el, 'data-delay', 0);
-          const dist  = leerNumero(el, 'data-distancia', 0);
+          const dur = leerNumero(el, 'data-duracion', 1);
+          const dly = leerNumero(el, 'data-delay', 0);
+          const dist = leerNumero(el, 'data-distancia', 0);
           const easeA = el.getAttribute('data-ease') || 'power2.out';
 
           el.style.visibility = 'visible';
@@ -505,13 +505,13 @@ function marcarNav(indiceSeccion) {
 
         const D = TEXTO_DEFECTO;
 
-        const tipo      = (el.getAttribute('data-tipo') || D.tipo).toLowerCase();
-        const palabras  = tipo === 'palabras';
+        const tipo = (el.getAttribute('data-tipo') || D.tipo).toLowerCase();
+        const palabras = tipo === 'palabras';
         const velocidad = leerNumero(el, 'data-velocidad', D.velocidad);
-        const delay     = leerNumero(el, 'data-delay', D.delay);
-        const stagger   = leerNumero(el, 'data-stagger', D.stagger);
+        const delay = leerNumero(el, 'data-delay', D.delay);
+        const stagger = leerNumero(el, 'data-stagger', D.stagger);
         const distancia = leerNumero(el, 'data-distancia', D.distancia);
-        const ease      = el.getAttribute('data-ease') || D.ease;
+        const ease = el.getAttribute('data-ease') || D.ease;
 
         if (el.splitText) el.splitText.revert();
 
@@ -880,11 +880,11 @@ const reticula = (() => {
 
       c.modos.forEach((m, i) => {
 
-        const n  = i + 1;
-        const w  = 2 * Math.PI * K.frecuencia * n;
-        const z  = Math.min(K.amortiguacion * n, 0.9);
+        const n = i + 1;
+        const w = 2 * Math.PI * K.frecuencia * n;
+        const z = Math.min(K.amortiguacion * n, 0.9);
         const wd = w * Math.sqrt(1 - z * z);
-        const e  = Math.exp(-z * w * dt);
+        const e = Math.exp(-z * w * dt);
         const cs = Math.cos(wd * dt);
         const sn = Math.sin(wd * dt);
 
@@ -1154,14 +1154,14 @@ const reticula = (() => {
       const nx = Math.cos(rad);
       const ny = -Math.sin(rad);
 
-      const posicion   = parseFloat(el.dataset.posicion);
+      const posicion = parseFloat(el.dataset.posicion);
       const separacion = parseFloat(el.dataset.separacion);
-      const lado       = el.dataset.lado === 'izquierda' ? -1 : 1;
-      const giroExtra  = parseFloat(el.dataset.giro) || 0;
-      const modo       = el.dataset.orientacion || 'legible';
+      const lado = el.dataset.lado === 'izquierda' ? -1 : 1;
+      const giroExtra = parseFloat(el.dataset.giro) || 0;
+      const modo = el.dataset.orientacion || 'legible';
 
       const along = (Number.isFinite(posicion) ? posicion : 0) * estado.alto;
-      const gap   = Number.isFinite(separacion) ? separacion : 12;
+      const gap = Number.isFinite(separacion) ? separacion : 12;
 
       const x = px + dx * along + nx * gap * lado;
       const y = py + dy * along + ny * gap * lado;
@@ -1466,9 +1466,9 @@ if (reticula && window.gsap) {
   };
 
   const COLAPSO = {
-    v1: { angulo: 0,  desplazamiento: -0.05 },
-    v2: { angulo: 0,  desplazamiento:  0.05 },
-    h1: { angulo: 90, desplazamiento:  0.05 },
+    v1: { angulo: 0, desplazamiento: -0.05 },
+    v2: { angulo: 0, desplazamiento: 0.05 },
+    h1: { angulo: 90, desplazamiento: 0.05 },
     h2: { angulo: 90, desplazamiento: -0.05 }
   };
 
@@ -1491,14 +1491,14 @@ if (reticula && window.gsap) {
     const W = estado.ancho;
     const H = estado.alto;
 
-    const izq = r.left   - base.left - m;
-    const der = r.right  - base.left + m;
-    const arr = r.top    - base.top  - m;
-    const aba = r.bottom - base.top  + m;
+    const izq = r.left - base.left - m;
+    const der = r.right - base.left + m;
+    const arr = r.top - base.top - m;
+    const aba = r.bottom - base.top + m;
 
     return {
-      v1: { angulo: 0,  desplazamiento: (izq - W / 2) / W },
-      v2: { angulo: 0,  desplazamiento: (der - W / 2) / W },
+      v1: { angulo: 0, desplazamiento: (izq - W / 2) / W },
+      v2: { angulo: 0, desplazamiento: (der - W / 2) / W },
       h1: { angulo: 90, desplazamiento: (H / 2 - arr) / H },
       h2: { angulo: 90, desplazamiento: (H / 2 - aba) / H }
     };
@@ -1661,7 +1661,7 @@ if (reticula && window.gsap) {
     const m = CONFIG_CINTA.margen;
     const H = estado.alto;
 
-    const arr = r.top    - base.top - m;
+    const arr = r.top - base.top - m;
     const aba = r.bottom - base.top + m;
 
     return {
@@ -1769,6 +1769,87 @@ if (reticula && window.gsap) {
     }
   });
 
+}
+
+/* =========================================================
+   Párrafo anclado a una esquina de la retícula (sección 2)
+   La esquina se elige por posición en pantalla, no por número de punto.
+   data-esquina: "sup-izq" | "sup-der" | "inf-izq" | "inf-der"
+   ========================================================= */
+{
+  const AJUSTE = {
+    separacionX: 0.8,   // distancia horizontal al punto (vw)
+    separacionY: 0.5,   // distancia vertical al punto (vw)
+  };
+
+  const svg = document.querySelector('.reticula-svg');
+  const puntos = svg ? [...svg.querySelectorAll('.punto-guia')] : [];
+  const parrafo = document.querySelector('[data-esquina].ancla-linea');
+  const seccion = parrafo ? parrafo.closest('section') : null;
+
+  if (svg && puntos.length >= 4 && parrafo && seccion) {
+
+    const esquinas = () => {
+      const c = [];
+      for (const p of puntos) {
+        const r = p.getBoundingClientRect();
+        if (r.width > 0) c.push({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+      }
+      if (c.length < 4) return null;
+      const xs = c.map((p) => p.x), ys = c.map((p) => p.y);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs);
+      const y0 = Math.min(...ys), y1 = Math.max(...ys);
+      if (x1 - x0 < 50 || y1 - y0 < 50) return null;   // retícula aún sin colocar
+      return {
+        'sup-izq': { x: x0, y: y0 }, 'sup-der': { x: x1, y: y0 },
+        'inf-izq': { x: x0, y: y1 }, 'inf-der': { x: x1, y: y1 },
+      };
+    };
+
+    const actualizar = () => {
+      const e = esquinas();
+      const p = e && e[parrafo.dataset.esquina];
+      if (!p) return;
+
+      const padre = (parrafo.offsetParent || document.body).getBoundingClientRect();
+      const dx = (innerWidth * AJUSTE.separacionX) / 100;
+      const dy = (innerWidth * AJUSTE.separacionY) / 100;
+      const [vert, horiz] = parrafo.dataset.esquina.split('-');   // 'inf' | 'sup', 'der' | 'izq'
+
+      // lado del punto donde queda el texto (si no se indica, se usa el de antes)
+      const h = parrafo.dataset.h || (horiz === 'der' ? 'izq' : 'der');      // 'izq' | 'der'
+      const v = parrafo.dataset.v || (vert === 'inf' ? 'abajo' : 'arriba');  // 'arriba' | 'abajo'
+
+      if (h === 'izq') {            // el texto queda a la izquierda del punto
+        parrafo.style.left = 'auto';
+        parrafo.style.right = (padre.right - (p.x - dx)) + 'px';
+        parrafo.style.textAlign = 'right';
+      } else {                      // el texto queda a la derecha del punto
+        parrafo.style.right = 'auto';
+        parrafo.style.left = (p.x - padre.left + dx) + 'px';
+        parrafo.style.textAlign = 'left';
+      }
+
+      if (v === 'abajo') {          // el texto queda debajo del punto
+        parrafo.style.bottom = 'auto';
+        parrafo.style.top = (p.y - padre.top + dy) + 'px';
+      } else {                      // el texto queda encima del punto
+        parrafo.style.top = 'auto';
+        parrafo.style.bottom = (padre.bottom - (p.y - dy)) + 'px';
+      }
+    };
+
+    // solo trabaja mientras la sección 2 está en pantalla
+    let raf = 0;
+    const bucle = () => { actualizar(); raf = requestAnimationFrame(bucle); };
+
+    new IntersectionObserver(([en]) => {
+      if (en.isIntersecting) { if (!raf) bucle(); }
+      else { cancelAnimationFrame(raf); raf = 0; }
+    }).observe(seccion);
+
+    actualizar();
+  }
 }
 
 /* =========================================================
