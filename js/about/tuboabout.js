@@ -80,7 +80,7 @@ const ESCENAS = [
   /* ---------- CARA 1: escena de vidrio UX/UI ---------- */
   {
     textos: {
-      titulo: 'UX / UI',
+      titulo: 'UX - UI',
       numero: '/01',
       descripcion: 'Diseñador ux-ui certificado con 8 años de experiencia',
       pie: 'Meddle',
@@ -273,19 +273,192 @@ const ESCENAS = [
   /* ---------- CARA 2 ---------- */
   {
     textos: {
-      titulo: 'Proyecto 2',
+      titulo: 'UX - Research',
       numero: '/02',
       descripcion: 'Escribe aquí una descripción corta de este portal.',
-      pie: 'Tu nombre',
-      color: '#14141f'
+      pie: 'Junior',
+      color: '#0a1670'
     },
-    fondo: '#f0f0f0',
-    modelo: '../../src/3d/fiesta_tea-transformed.glb',
-    posicion: [0, -2, -3]
+    // modelo
+    modelo: '../../src/objt/aboutme/uxResearch_Vidrio.glb',
+    ajuste: { ancho: 2.4 }, // escala automática al ancho (unidades del portal)
+    posicion: [0, -0.7, -2], // x, y, z (z negativo = hacia adentro)
 
-    // opciones disponibles, por ejemplo:
-    // luz: { ambiente: 0.6, sol: 1.2, color: '#ffffff', solPos: [2, 3, 2] },
-    // exposicion: 1
+    // cámara
+    fov: 30,
+    camara: (aspecto) => camaraFrontal({
+      aspecto,
+      ancho: 2.4,
+      fov: 30,
+      elevacion: 8,
+      z: -0.4
+    }),
+
+    fondo: '#002ed6',
+    luz: { ambiente: 0.1, sol: 0.8, color: '#ffffff', solPos: [-3, 5, 4] },
+    entorno: { intensidad: 1 },
+    emision: 1,
+    exposicion: 1,
+
+    // cristales: aquí puedes sobreescribir cualquier valor de cualquier tipo
+    // Escena 0
+    alCargar: ({ modelo }) => {
+      aplicarCristales(modelo, {
+        "pedestalBorde": {
+          "doble": true,
+          "color": "#0e0aff",
+          "attenuationColor": "#003cff",
+          "rim": {
+            "potencia": 6,
+            "intensidad": 1.3
+          },
+          "muestras": 4,
+          "escalaDistorsion": 0.05
+        },
+        "cursor": {
+          "ior": 1.57,
+          "transmission": 1,
+          "roughness": 0.08,
+          "thickness": 0.19,
+          "attenuationColor": "#f1f2f8",
+          "color": "#516af5",
+          "doble": true,
+          "degradado": {
+            "fuerza": 0,
+            "arriba": "#ffffff",
+            "abajo": "#323b85"
+          },
+          "rim": {
+            "potencia": 3.4,
+            "intensidad": 0.6,
+            "color": "#d6e2ff"
+          },
+          "clearcoatRoughness": 0.08,
+          "clearcoat": 0.8,
+          "envMapIntensity": 1.4,
+          "desenfoque": 0.13,
+          "distorsion": 0.07,
+          "muestras": 3,
+          "escalaDistorsion": 0.05,
+          "attenuationDistance": 0.2
+        },
+        "azul": {
+          "ior": 2.33,
+          "transmission": 1,
+          "thickness": 0,
+          "roughness": 0.17,
+          "clearcoatRoughness": 0.14,
+          "envMapIntensity": 1.3,
+          "clearcoat": 1,
+          "attenuationDistance": 1.75,
+          "escalaDistorsion": 0.7
+        },
+        "blanco": {
+          "transmission": 1,
+          "ior": 2.33
+        },
+        "cuenco": {
+          "color": "#00108a",
+          "transmission": 0,
+          "ior": 1,
+          "envMapIntensity": 0,
+          "clearcoatRoughness": 0,
+          "attenuationDistance": 0.05,
+          "clearcoat": 0,
+          "roughness": 0,
+          "attenuationColor": "#001b85",
+          "degradado": {
+            "arriba": "#002ead"
+          }
+        },
+        "panel": {
+          "color": "#e5edff",
+          "doble": true,
+          "roughness": 0.08,
+          "thickness": 0.19,
+          "ior": 1.57,
+          "attenuationDistance": 0.2,
+          "clearcoatRoughness": 0.08,
+          "dispersion": 0,
+          "aberracion": 0,
+          "desenfoque": 0.13,
+          "distorsion": 0.1,
+          "escalaDistorsion": 0.05,
+          "muestras": 3,
+          "rim": {
+            "intensidad": 0.6,
+            "potencia": 3.4
+          },
+          "degradado": {
+            "fuerza": 0,
+            "arriba": "#ffffff",
+            "abajo": "#ffffff"
+          },
+          "attenuationColor": "#ffffff"
+        }
+      });
+      aplicarLuces(modelo, [
+        {
+          "nombre": "Superior",
+          "azimut": 0,
+          "elevacion": 70,
+          "ancho": 60,
+          "alto": 60,
+          "intensidad": 8,
+          "color": "#ffffff"
+        },
+        {
+          "nombre": "Tira (filos)",
+          "azimut": 0,
+          "elevacion": 42,
+          "ancho": 100,
+          "alto": 7,
+          "intensidad": 0.9,
+          "color": "#ffffff"
+        },
+        {
+          "nombre": "Izquierda",
+          "azimut": -70,
+          "elevacion": 10,
+          "ancho": 150,
+          "alto": 81,
+          "intensidad": 3.1,
+          "color": "#a3b6ff"
+        },
+        {
+          "nombre": "Derecha",
+          "azimut": 70,
+          "elevacion": 10,
+          "ancho": 150,
+          "alto": 60,
+          "intensidad": 8,
+          "color": "#80b0ff"
+        },
+        {
+          "nombre": "Frontal",
+          "azimut": 0,
+          "elevacion": 0,
+          "ancho": 2,
+          "alto": 7,
+          "intensidad": 0,
+          "color": "#eaf0ff"
+        }
+      ]);
+    },
+    // Posiciones de luces directas: {"0":[6.4,6.9,10]}
+    exposicion: 1,
+    entorno: { "intensidad": 0.55 },
+    luz: { "ambiente": 0.25, "sol": 0.3, "color": "#ffffff", "solPos":[6.4, 6.9, 10] },
+
+    crear: ({ renderer, escena, raiz }) => {
+
+      // fondo con más color para que el cristal se lea (solo azules)
+      raiz.add(cupula(30, { centro: '#d9e2ff', medio: '#b3c3fb', borde: '#8da3f2' }));
+
+      raiz.add(sombraContacto({ ancho: 2.4, posicion: [0, -0.76, -4.4], opacidad: 0.5 }));
+
+      escena.environment = entornoEstudio(renderer, 1.4);
+    }
   },
 
 
