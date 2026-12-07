@@ -736,6 +736,46 @@ body.nav-fondo .barra_nav .cont_menu .contd_menu .cont_boton_menu:hover {
 .abautmepage .seccion_extra.seccion_tubo {
   background: transparent;
 }
+.abautmepage #section_nueve .contenido-texto {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: 12vh 2vw 5vh 2vw;
+  box-sizing: border-box;
+  z-index: 999;
+  pointer-events: none;
+}
+.abautmepage #section_nueve .contenido-texto p {
+  margin: 0;
+  color: #0004ee;
+  text-transform: uppercase;
+  font-family: "light";
+  position: relative;
+  z-index: 100;
+}
+.abautmepage #section_nueve .contenido-texto strong {
+  font-family: "Medium";
+  font-weight: normal;
+}
+.abautmepage #section_nueve .contenido-texto .parr-superior {
+  align-self: flex-start;
+  width: 35vw;
+  font-size: 2.3vw;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  text-align: left;
+}
+.abautmepage #section_nueve .contenido-texto .parr-inferior {
+  align-self: flex-end;
+  width: 30vw;
+  font-size: 0.85vw;
+  line-height: 1.25;
+  letter-spacing: 0.06em;
+  text-align: right;
+}
 .abautmepage .seccion_tubo .escena-tubo {
   position: fixed;
   inset: 0;

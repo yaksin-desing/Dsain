@@ -695,8 +695,6 @@ body.nav-fondo .barra_nav {
     visibility: hidden;
   }
 
-
-
   .seccionuno {
     background: rgb(254, 255, 254);
     width: 100vw;
@@ -767,169 +765,207 @@ body.nav-fondo .barra_nav {
         overflow-wrap: break-word;
       }
 
-.ancla-linea {
-  position: absolute;
-  top: 0;
-  left: auto;      // antes: 0. Ahora el anclaje es por el borde derecho
-  right: 0;        // el JS lo reemplaza en cada fotograma
-  width: 270px;    /* ancho del párrafo */
-  margin: 0;
-  transform: none; // ya no se usa rotate/translate
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-  pointer-events: none;
-  font-size: 0.9vw;
-  text-align: right; // el borde derecho del texto queda junto a la línea
-  font-family: "light";
-  letter-spacing: 0.05em;
-}
+      .ancla-linea {
+        position: absolute;
+        top: 0;
+        left: auto; // antes: 0. Ahora el anclaje es por el borde derecho
+        right: 0; // el JS lo reemplaza en cada fotograma
+        width: 270px; /* ancho del párrafo */
+        margin: 0;
+        transform: none; // ya no se usa rotate/translate
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+        pointer-events: none;
+        font-size: 0.9vw;
+        text-align: right; // el borde derecho del texto queda junto a la línea
+        font-family: "light";
+        letter-spacing: 0.05em;
+      }
     }
   }
 
+  #section_tres {
+    @include center-flex;
 
+    background: white;
+    color: $colorp;
+    z-index: 10;
 
-#section_tres {
-  @include center-flex;
-
-  background: white;
-  color: $colorp;
-  z-index: 10;
-
-  position: relative;
-  overflow: hidden;
-
-  .contenido-central {
     position: relative;
+    overflow: hidden;
 
-    display: flex;
-    flex-direction: row;
-    align-items: flex-start;
+    .contenido-central {
+      position: relative;
 
-    width: 81vw;
-    height: 68vh;
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
 
-    margin: 0 auto;
-    text-align: left;
-    overflow: visible;
+      width: 81vw;
+      height: 68vh;
 
-    /* --------------------------------
+      margin: 0 auto;
+      text-align: left;
+      overflow: visible;
+
+      /* --------------------------------
        IMAGEN - LADO DERECHO
     -------------------------------- */
 
-        
+      .cont_imagensecciondos {
+        position: absolute;
 
+        right: 0;
+        bottom: -18vh;
 
-    .cont_imagensecciondos {
-      position: absolute;
+        width: 72%;
+        height: 92vh;
 
-      right: 0;
-      bottom: -18vh;
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
 
-      width: 72%;
-      height: 92vh;
+        overflow: visible;
 
-      display: flex;
-      justify-content: center;
-      align-items: flex-end;
+        img {
+          display: block;
+          width: 100%;
+          height: 100%;
 
-      overflow: visible;
-      
-
-      img {
-        display: block;
-        width: 100%;
-        height: 100%;
-
-        object-fit: contain;
-        object-position: center bottom;
-      }
-    }
-
-    /* --------------------------------
-       TEXTO - LADO IZQUIERDO
-    -------------------------------- */
-
-    .cont_parrafossecciondos {
-      position: relative;
-
-      width: 42%;
-      height: 100%;
-
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-start;
-
-      z-index: 2;
-
-      h2 {
-        width: 100%;
-        max-width: 430px;
-
-        margin: 0 0 1vw 0;
-
-        font-family: "bold";
-        font-size: clamp(30px, 2.45vw, 44px);
-        line-height: 1.32;
-
-        letter-spacing: -0.04em;
-        text-transform: uppercase;
-
-        text-align: left;
-        color: $colorp;
-      }
-
-      p {
-        width: 100%;
-
-        margin: 0 0 1.15em 0;
-
-        font-family: "light";
-        font-size: 0.95vw;
-        line-height: 1.25;
-
-        text-align: left;
-        color: $colorp;
-
-        strong {
-          font-family: "Medium";
-          font-weight: normal;
+          object-fit: contain;
+          object-position: center bottom;
         }
       }
 
-      p:last-child {
-        margin-bottom: 0;
+      /* --------------------------------
+       TEXTO - LADO IZQUIERDO
+    -------------------------------- */
+
+      .cont_parrafossecciondos {
+        position: relative;
+
+        width: 42%;
+        height: 100%;
+
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+
+        z-index: 2;
+
+        h2 {
+          width: 100%;
+          max-width: 430px;
+
+          margin: 0 0 1vw 0;
+
+          font-family: "bold";
+          font-size: clamp(30px, 2.45vw, 44px);
+          line-height: 1.32;
+
+          letter-spacing: -0.04em;
+          text-transform: uppercase;
+
+          text-align: left;
+          color: $colorp;
+        }
+
+        p {
+          width: 100%;
+
+          margin: 0 0 1.15em 0;
+
+          font-family: "light";
+          font-size: 0.95vw;
+          line-height: 1.25;
+
+          text-align: left;
+          color: $colorp;
+
+          strong {
+            font-family: "Medium";
+            font-weight: normal;
+          }
+        }
+
+        p:last-child {
+          margin-bottom: 0;
+        }
       }
     }
-  }
 
     .etiquetas-reticula {
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    pointer-events: none;
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .etiqueta-esquina {
+      position: absolute;
+      left: 0;
+      top: 0;
+      margin: 0;
+      font-family: "Regular";
+      font-size: clamp(10px, 0.85vw, 15px);
+      line-height: 1.25;
+      color: $colorp;
+      white-space: nowrap;
+      text-align: left;
+    }
   }
-
-  .etiqueta-esquina {
-    position: absolute;
-    left: 0;
-    top: 0;
-    margin: 0;
-    font-family: "Regular";
-    font-size: clamp(10px, 0.85vw, 15px);
-    line-height: 1.25;
-    color: $colorp;
-    white-space: nowrap;
-    text-align: left;
-  }
-
-
-}
-
-
 
   // las secciones del tubo son transparentes: se ve la capa fija del canvas
   .seccion_extra.seccion_tubo {
     background: transparent;
+  }
+
+  #section_nueve {
+    .contenido-texto {
+      position: relative;
+      display: flex;
+      flex-direction: column; // apila los dos párrafos
+      justify-content: space-between; // uno arriba, otro abajo
+      width: 100%;
+      height: 100%;
+      padding: 12vh 2vw 5vh 2vw;
+      box-sizing: border-box;
+      z-index: 999;
+      pointer-events: none; // no bloquea la interacción con la nube 3D
+      // border: solid 1px black;      // solo para depurar
+
+      p {
+        margin: 0;
+        color: $colorp;
+        text-transform: uppercase; // todo en mayúsculas como en la imagen
+        font-family: "light";
+        position: relative;
+        z-index: 100;
+      }
+
+      strong {
+        font-family: "Medium"; // en tu imagen "UNE" y "PUNTO" se ven más gruesos
+        font-weight: normal;
+      }
+
+      .parr-superior {
+        align-self: flex-start; // arriba a la izquierda
+        width: 35vw; // fuerza el salto en 4 líneas
+        font-size: 2.3vw;
+        line-height: 1.25;
+        letter-spacing: 0.04em;
+        text-align: left;
+      }
+
+      .parr-inferior {
+        align-self: flex-end; // abajo a la derecha
+        width: 30vw; // bloque angosto
+        font-size: 0.85vw;
+        line-height: 1.25;
+        letter-spacing: 0.06em;
+        text-align: right; // el bloque va a la derecha, pero el texto alineado a la izquierda
+      }
+    }
   }
 
   .seccion_tubo {

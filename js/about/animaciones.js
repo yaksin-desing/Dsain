@@ -90,7 +90,7 @@
       ],
 
       /* marco alrededor de una caja (secciones 3 y 4) */
-      margenMarco: 28,          // px entre líneas y caja
+      margenMarco: 15,          // px entre líneas y caja
       colapso: { espera: 0.35, duracion: 1.4, ease: 'power2.inOut' },   // fase 1: se cierran en cruz
       apertura: { hueco: 0.15, duracion: 1.8, ease: 'power3.inOut' },   // fase 2: se abren al marco
 

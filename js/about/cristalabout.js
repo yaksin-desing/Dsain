@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { crearEmbudo, PERFIL_EMBUDO } from './embudofisica.js';
 import { VERTICE, FRAGMENTO_VIDRIO, FRAGMENTO_CROMO } from './shadersembudo.js';
-
+import { LedMatrix } from './ledMatrix.js';
 /* =========================================================
    CRISTAL ROTO (sección 8) — VERSIÓN CON DEPURACIÓN
 
@@ -242,6 +242,25 @@ const DEF = {
       finTubo: 1,           // altura (en metros de Blender) por encima del disco de salida donde empieza a encogerse
                               //   (más = antes, más arriba en el tubo · 0 = justo al tocar el disco · el disco está ~0.25 bajo el centro de la cámara de cristal)
       desvanecer: 0.2        // segundos que tarda cada esfera en encogerse hasta desaparecer (más = más lento)
+    },
+
+        /* pantalla LED de la salida (plano 'Pantalla_LED' del modelo) */
+    pantalla: {
+      activa: true,
+      objeto: 'Pantalla_LED',   // nombre del plano en el .glb
+      filas: 12,                // filas de LEDs (las columnas salen de la proporción del plano)
+      velocidad: 14,            // columnas por segundo
+      colorOn: '#4f7bff',
+      colorOff: '#0a1450',
+      fondo: '#030826',
+      negrita: true,           // true = letras más gruesas
+      punto: 0.4,               // tamaño del LED (0.5 = se tocan entre sí)
+      direccion: 'left',        // 'left' = de derecha a izquierda · 'right' = de izquierda a derecha
+      mensajes: {
+        es: ['SINTETIZANDO DATOS', 'DISEÑO UX/UI', 'BIENVENIDO'],
+        en: ['SYNTHESIZING DATA', 'UX/UI DESIGN', 'WELCOME'],
+        fr: ['SYNTHÈSE DES DONNÉES', 'DESIGN UX/UI', 'BIENVENUE']
+      }
     },
 
     /* monedas: cada esfera que llega al final del tubo se convierte en una moneda */
@@ -733,6 +752,8 @@ function iniciar(cont) {
   let glb = null;           // escena del modelo de Blender, ya cargada
   let glbPromesa = null;
   let pulsoSalida = null;   // golpe de la base plástica y el disco metálico (se crea al cargar el modelo)
+
+  let led = null;           // pantalla LED de la salida (se crea al cargar el modelo)
 
   /* monedas */
   let monedaBase = null;     // modelo normalizado (tamaño 1, centrado)
@@ -1415,6 +1436,45 @@ function iniciar(cont) {
     }
   }
 
+    /* pantalla LED de la salida: matriz de puntos con textos por idioma */
+  function crearPantallaLed(raiz) {
+
+    const P = C.nube.pantalla;
+
+    if (!P || !P.activa) return;
+
+    const malla = raiz.getObjectByName(P.objeto);
+
+    if (!malla || !malla.isMesh) {
+      console.warn('[cristal] no encontré', P.objeto, 'en el modelo (¿exportaste el .glb de nuevo?)');
+      return;
+    }
+
+    /* proporción del plano, calculada con su geometría */
+    malla.geometry.computeBoundingBox();
+    const t = malla.geometry.boundingBox.getSize(new THREE.Vector3());
+    const aspecto = t.x / Math.max(t.y, t.z, 1e-6);
+
+    led = new LedMatrix(THREE, {
+      rows: P.filas,
+      aspect: aspecto,
+      speed: P.velocidad,
+      colorOn: P.colorOn,
+      colorOff: P.colorOff,
+      bg: P.fondo,
+      bold: P.negrita,
+      dot: P.punto,
+      direction: P.direccion,
+    });
+
+    malla.material = led.material;
+
+    const lang = (localStorage.getItem('lang') || document.documentElement.lang || 'es').slice(0, 2).toLowerCase();
+    led.setMessages(P.mensajes[lang] || P.mensajes.es);
+
+    log('pantalla LED lista', { aspecto: +aspecto.toFixed(2), columnas: led.cols, idioma: lang });
+  }
+
   /* modelo de Blender (.glb): se carga una sola vez */
   function cargarModelo() {
 
@@ -1431,6 +1491,13 @@ function iniciar(cont) {
         gltf.scene.traverse((o) => {
 
           if (!o.isMesh) return;
+
+                    /* la pantalla LED tiene su propio material: que ningún otro código lo pise */
+          if (o.name === C.nube.pantalla.objeto) {
+            o.userData.tipo = 'pantalla';
+            o.frustumCulled = false;
+            return;
+          }
 
           const n = ((o.material && o.material.name) || o.name || '').toLowerCase();
 
@@ -1464,6 +1531,8 @@ function iniciar(cont) {
 
         /* golpe de la salida: guarda la posición original de la base y el disco */
         pulsoSalida = crearPulsoSalida(glb);
+
+        crearPantallaLed(glb);
 
         log('modelo cargado', url);
 
@@ -1506,7 +1575,7 @@ function iniciar(cont) {
 
     glb.traverse((o) => {
       if (!o.isMesh) return;
-      o.material = M[o.userData.tipo] || M.plastico;
+            o.material = (o.userData.tipo === 'pantalla' && led) ? led.material : (M[o.userData.tipo] || M.plastico);
 
       /* con el estudio activo, el plano 'Fondo_blanco' del modelo se oculta */
       if (o.userData.tipo === 'fondo') o.visible = !estudio.visible;
@@ -2393,6 +2462,9 @@ function iniciar(cont) {
 
     /* golpe de la base plástica y el disco metálico de la salida */
     if (pulsoSalida) pulsoSalida.update(dt);
+
+    /* pantalla LED: el texto corre mientras el flujo está activo (secciones 11 y 12) */
+    if (led && flujo.on) led.update(dt);
 
     /* física a paso fijo de 60 Hz */
     nbAcc = Math.min(nbAcc + dt, 4 / 60);

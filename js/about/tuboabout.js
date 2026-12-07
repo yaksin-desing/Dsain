@@ -1,9 +1,15 @@
-
 import * as THREE from 'three';
+import { crearPortales } from './tuboportales.js';
+//import { cupula, entornoEstudio, sombraContacto, camaraFrontal } from './utilesPortal.js';
+import { cupula, entornoEstudio, sombraContacto, camaraFrontal, aplicarCristales, aplicarLuces } from './utilesPortal.js';
+//import './panelCristal.js';
+
 
 /* =========================================================
    TUBO DE 4 CARAS PLANAS
-   Soporte para vídeos MP4, mouse y giroscopio.
+   Cada cara es un portal 3D (ver tuboportales.js), con
+   soporte para mouse y giroscopio. Los vídeos MP4 siguen
+   disponibles si pones videos.habilitado en true.
    ========================================================= */
 
 const A = window.ANIM;
@@ -41,6 +47,292 @@ const CONFIG_VIDEOS = A.tubo.videos || {};
 
 
 /* =========================================================
+   ESCENAS DE LOS PORTALES (una por cara)
+   Todo lo de cada escena se ajusta aquí mismo.
+
+   Claves disponibles en cada escena:
+     modelo      ruta del .glb
+     ajuste      { ancho } escala automática al ancho, centra el modelo
+                 y apoya su base en y = 0 (usa esto o "escala")
+     escala      escala fija
+     posicion    [x, y, z]  (z negativo = hacia adentro del portal)
+     rotacion    [x, y, z] en radianes
+     fov         fov de la cámara dentro de esta escena
+     camara      { y, z, foco } o (aspecto) => ({ y, z, foco })
+     fondo       color de fondo
+     luz         { ambiente, sol, color, solPos }  luces directas
+     entorno     { intensidad }  reflejos del entorno (si se usa)
+     emision     multiplicador del brillo propio de los materiales
+     exposicion  brillo final de toda la escena (1 = normal)
+     material    (material, malla) => {}  ajuste libre por material
+     alCargar    ({ THREE, modelo, raiz, escena, renderer }) => {}
+     crear       ({ THREE, raiz, escena, dibujar, renderer }) => {}
+     textos      { titulo, numero, descripcion, pie, color, fuente, tamano }
+
+   Para probar valores en vivo desde la consola del navegador:
+     const e = tuboAbout.portales.config.escenas[0];
+     e.exposicion = 0.8;
+     tuboAbout.portales.aplicar(0);
+   ========================================================= */
+
+const ESCENAS = [
+
+  /* ---------- CARA 1: escena de vidrio UX/UI ---------- */
+  {
+    textos: {
+      titulo: 'UX / UI',
+      numero: '/01',
+      descripcion: 'Diseñador ux-ui certificado con 8 años de experiencia',
+      pie: 'Meddle',
+      color: '#0a1670'
+    },
+
+    // modelo
+    modelo: '../../src/objt/aboutme/ux_ui_glass_scene.glb',
+    ajuste: { ancho: 2.4 }, // escala automática al ancho (unidades del portal)
+    posicion: [0, -0.7, -2], // x, y, z (z negativo = hacia adentro)
+
+    // cámara
+    fov: 30,
+    camara: (aspecto) => camaraFrontal({
+      aspecto,
+      ancho: 2.4,
+      fov: 30,
+      elevacion: 8,
+      z: -0.4
+    }),
+
+    fondo: '#c7d3ff',
+    luz: { ambiente: 0.1, sol: 0.8, color: '#ffffff', solPos: [-3, 5, 4] },
+    entorno: { intensidad: 1 },
+    emision: 1,
+    exposicion: 1,
+
+    // cristales: aquí puedes sobreescribir cualquier valor de cualquier tipo
+    // Escena 0
+    alCargar: ({ modelo }) => {
+      aplicarCristales(modelo, {
+        "pedestalBorde": {
+          "doble": true,
+          "color": "#0e0aff",
+          "attenuationColor": "#003cff",
+          "rim": {
+            "potencia": 6,
+            "intensidad": 1.3
+          },
+          "muestras": 4,
+          "escalaDistorsion": 0.05
+        },
+        "cursor": {
+          "ior": 1.57,
+          "transmission": 1,
+          "roughness": 0.08,
+          "thickness": 0.19,
+          "attenuationColor": "#f1f2f8",
+          "color": "#516af5",
+          "doble": true,
+          "degradado": {
+            "fuerza": 0,
+            "arriba": "#ffffff",
+            "abajo": "#323b85"
+          },
+          "rim": {
+            "potencia": 3.4,
+            "intensidad": 0.6,
+            "color": "#d6e2ff"
+          },
+          "clearcoatRoughness": 0.08,
+          "clearcoat": 0.8,
+          "envMapIntensity": 1.4,
+          "desenfoque": 0.13,
+          "distorsion": 0.07,
+          "muestras": 3,
+          "escalaDistorsion": 0.05,
+          "attenuationDistance": 0.2
+        },
+        "azul": {
+          "ior": 2.33,
+          "transmission": 1,
+          "thickness": 0,
+          "roughness": 0.17,
+          "clearcoatRoughness": 0.14,
+          "envMapIntensity": 1.3,
+          "clearcoat": 1,
+          "attenuationDistance": 1.75,
+          "escalaDistorsion": 0.7
+        },
+        "blanco": {
+          "transmission": 1,
+          "ior": 2.33
+        },
+        "cuenco": {
+          "color": "#00108a",
+          "transmission": 0,
+          "ior": 1,
+          "envMapIntensity": 0,
+          "clearcoatRoughness": 0,
+          "attenuationDistance": 0.05,
+          "clearcoat": 0,
+          "roughness": 0,
+          "attenuationColor": "#001b85",
+          "degradado": {
+            "arriba": "#002ead"
+          }
+        },
+        "panel": {
+          "color": "#e5edff",
+          "doble": true,
+          "roughness": 0.08,
+          "thickness": 0.19,
+          "ior": 1.57,
+          "attenuationDistance": 0.2,
+          "clearcoatRoughness": 0.08,
+          "dispersion": 0,
+          "aberracion": 0,
+          "desenfoque": 0.13,
+          "distorsion": 0.1,
+          "escalaDistorsion": 0.05,
+          "muestras": 3,
+          "rim": {
+            "intensidad": 0.6,
+            "potencia": 3.4
+          },
+          "degradado": {
+            "fuerza": 0,
+            "arriba": "#ffffff",
+            "abajo": "#ffffff"
+          },
+          "attenuationColor": "#ffffff"
+        }
+      });
+      aplicarLuces(modelo, [
+        {
+          "nombre": "Superior",
+          "azimut": 0,
+          "elevacion": 70,
+          "ancho": 60,
+          "alto": 60,
+          "intensidad": 8,
+          "color": "#ffffff"
+        },
+        {
+          "nombre": "Tira (filos)",
+          "azimut": 0,
+          "elevacion": 42,
+          "ancho": 100,
+          "alto": 7,
+          "intensidad": 0.9,
+          "color": "#ffffff"
+        },
+        {
+          "nombre": "Izquierda",
+          "azimut": -70,
+          "elevacion": 10,
+          "ancho": 150,
+          "alto": 81,
+          "intensidad": 3.1,
+          "color": "#a3b6ff"
+        },
+        {
+          "nombre": "Derecha",
+          "azimut": 70,
+          "elevacion": 10,
+          "ancho": 150,
+          "alto": 60,
+          "intensidad": 8,
+          "color": "#80b0ff"
+        },
+        {
+          "nombre": "Frontal",
+          "azimut": 0,
+          "elevacion": 0,
+          "ancho": 2,
+          "alto": 7,
+          "intensidad": 0,
+          "color": "#eaf0ff"
+        }
+      ]);
+    },
+    // Posiciones de luces directas: {"0":[6.4,6.9,10]}
+    exposicion: 1,
+    entorno: { "intensidad": 0.55 },
+    luz: { "ambiente": 0.25, "sol": 0.3, "color": "#ffffff", "solPos":[6.4, 6.9, 10] },
+
+    crear: ({ renderer, escena, raiz }) => {
+
+      // fondo con más color para que el cristal se lea (solo azules)
+      raiz.add(cupula(30, { centro: '#d9e2ff', medio: '#b3c3fb', borde: '#8da3f2' }));
+
+      raiz.add(sombraContacto({ ancho: 2.4, posicion: [0, -0.76, -4.4], opacidad: 0.5 }));
+
+      escena.environment = entornoEstudio(renderer, 1.4);
+    }
+  },
+
+
+  /* ---------- CARA 2 ---------- */
+  {
+    textos: {
+      titulo: 'Proyecto 2',
+      numero: '/02',
+      descripcion: 'Escribe aquí una descripción corta de este portal.',
+      pie: 'Tu nombre',
+      color: '#14141f'
+    },
+    fondo: '#f0f0f0',
+    modelo: '../../src/3d/fiesta_tea-transformed.glb',
+    posicion: [0, -2, -3]
+
+    // opciones disponibles, por ejemplo:
+    // luz: { ambiente: 0.6, sol: 1.2, color: '#ffffff', solPos: [2, 3, 2] },
+    // exposicion: 1
+  },
+
+
+  /* ---------- CARA 3 ---------- */
+  {
+    textos: {
+      titulo: 'Proyecto 3',
+      numero: '/03',
+      descripcion: 'Escribe aquí una descripción corta de este portal.',
+      pie: 'Tu nombre',
+      color: '#14141f'
+    },
+    fondo: '#d1d1ca',
+    modelo: '../../src/3d/still_life_based_on_heathers_artwork-transformed.glb',
+    escala: 2,
+    posicion: [0, -0.8, -4]
+  },
+
+
+  /* ---------- CARA 4 ---------- */
+  {
+    textos: {
+      titulo: 'Proyecto 4',
+      numero: '/04',
+      descripcion: 'Escribe aquí una descripción corta de este portal.',
+      pie: 'Tu nombre',
+      color: '#0a1670'
+    },
+    // Escena de prueba: reemplázala por tu cuarto modelo
+    fondo: '#c9d6e8',
+
+    crear: ({ THREE, raiz }) => {
+
+      const nudo = new THREE.Mesh(
+        new THREE.TorusKnotGeometry(0.5, 0.18, 128, 16),
+        new THREE.MeshStandardMaterial({ color: '#ff7a59' })
+      );
+
+      nudo.position.z = -2;
+
+      raiz.add(nudo);
+    }
+  }
+];
+
+
+/* =========================================================
    CONFIGURACIÓN GENERAL
    ========================================================= */
 
@@ -54,7 +346,33 @@ const TUBO = {
   videos: {
     ...VIDEOS_BASE,
     ...CONFIG_VIDEOS,
+    habilitado: false, // los portales reemplazan a los vídeos
     porCara: CONFIG_VIDEOS.porCara || VIDEOS_BASE.porCara
+  },
+
+  /* ---------- portales 3D por cara ---------- */
+
+  portales: {
+    // calidad: 1,        // baja a 0.75 si va pesado
+    // msaa: 4,
+    // fov: 75,           // fov por defecto dentro del portal (cada escena puede tener el suyo)
+    // evento: 'click',   // o 'dblclick'
+    // cursor: true,
+    // luces: true,       // pon false para anular las luces directas de todas las escenas
+    // entrada: { duracion: 1.4, ease: 'power3.inOut' },
+    // salida: { duracion: 1.0, ease: 'power3.inOut' },
+    // salirConScroll: true,  // rueda hacia atrás dentro del portal vuelve al tubo
+    // bloqueoScroll: 400,    // ms que se ignora la rueda tras salir
+    // orbita: {              // giro de la escena arrastrando con el mouse
+    //   habilitada: true,
+    //   sensibilidad: 0.005,
+    //   suavizado: 0.12,
+    //   maxYaw: Math.PI,
+    //   minPolar: 0.15,
+    //   maxPolar: Math.PI / 2
+    // },
+
+    escenas: ESCENAS
   },
 
   fov: 30,
@@ -201,6 +519,9 @@ function iniciar(cont) {
     expansion: 0
   };
 
+  // Se asigna después de crear las caras
+  let portales = null;
+
 
   /* =======================================================
      INTERACCIÓN MOUSE / GIROSCOPIO
@@ -292,6 +613,8 @@ function iniciar(cont) {
 
     if (!TUBO.interaccion.habilitada) return;
 
+    if (portales && portales.activo() !== -1) return;
+
     if (e.pointerType && e.pointerType !== 'mouse') return;
 
     if (giroscopioActivo) return;
@@ -349,6 +672,8 @@ function iniciar(cont) {
 
     if (!TUBO.interaccion.habilitada) return;
     if (!giroscopioActivo) return;
+
+    if (portales && portales.activo() !== -1) return;
 
     const beta = e.beta || 0;
     const gamma = e.gamma || 0;
@@ -773,6 +1098,42 @@ function iniciar(cont) {
 
 
   /* =======================================================
+     PORTALES 3D EN CADA CARA
+     ======================================================= */
+
+  portales = crearPortales({
+
+    renderer,
+    scene,
+    camera,
+    tubo,
+    caras,
+    cont,
+
+    config: TUBO.portales,
+
+    caraActual: () => caraActual,
+
+    puedeEntrar: () => dentro && !entrando && !pausado,
+
+    dibujar: () => dibujar(),
+
+    alEntrar: () => {
+
+      // Congela la inclinación del mouse / giroscopio mientras se está dentro
+      inclinacion.x = 0;
+      inclinacion.y = 0;
+      inclinacion.objetivoX = 0;
+      inclinacion.objetivoY = 0;
+
+      aplicarTubo();
+    },
+
+    alSalir: () => { }
+  });
+
+
+  /* =======================================================
      GEOMETRÍA DE LAS CARAS
      ======================================================= */
 
@@ -879,6 +1240,8 @@ function iniciar(cont) {
 
     camera.updateProjectionMatrix();
 
+    if (portales) portales.ajustar();
+
     const k = Math.max(
       W / bw,
       H / bh
@@ -929,7 +1292,7 @@ function iniciar(cont) {
      DIBUJADO
      ======================================================= */
 
-  function dibujar() {
+  function aplicarTubo() {
 
     // X = inclinación vertical interactiva.
     // Y = giro automático + interacción horizontal.
@@ -945,8 +1308,21 @@ function iniciar(cont) {
       estado.escala *
       (1 + (escalaFondo - 1) * estado.expansion)
     );
+  }
 
-    renderer.render(scene, camera);
+
+  function dibujar() {
+
+    aplicarTubo();
+
+    if (portales) {
+
+      portales.renderizar();
+
+    } else {
+
+      renderer.render(scene, camera);
+    }
   }
 
 
@@ -1353,6 +1729,9 @@ function iniciar(cont) {
 
   window.addEventListener('secciones:cambio', (e) => {
 
+    // Si se estaba dentro de un portal, sale al instante
+    if (portales) portales.salir(true);
+
     const idx = e.detail && e.detail.seccion;
 
     if (mapa.has(idx)) {
@@ -1412,7 +1791,9 @@ function iniciar(cont) {
     camara: camera,
     tubo,
 
-    videos: videosCaras
+    videos: videosCaras,
+
+    portales
   };
 }
 
@@ -1605,7 +1986,7 @@ function iniciarCinta(cinta) {
   ].map((img) =>
 
     img.decode
-      ? img.decode().catch(() => {})
+      ? img.decode().catch(() => { })
       : Promise.resolve()
   );
 
