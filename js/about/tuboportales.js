@@ -8,75 +8,53 @@ import { crearTextos } from './textosPortal.js';
    PORTALES PARA LAS CARAS DEL TUBO
    Equivalente en Three.js puro al <MeshPortalMaterial> de drei.
 
-   Cómo funciona:
-   1. Cada cara tiene su propia escena (THREE.Scene) cuyo contenido
-      vive en el espacio local de la cara, "detrás" del plano.
-   2. Esa escena se dibuja con la MISMA cámara principal en un
-      render target compartido.
-   3. El plano de la cara muestra ese render target muestreándolo
-      en coordenadas de pantalla (gl_FragCoord). Así se ve como una
-      ventana real, con paralaje al mover la cámara o el tubo.
-   4. "blend" dibuja ese mismo render target a pantalla completa
-      sobre el tubo, igual que el blend de MeshPortalMaterial, y la
-      cámara vuela hasta quedar frente a la cara, mirando adentro.
+   1. Cada cara tiene su propia escena, "detrás" del plano.
+   2. Se dibuja con la cámara principal en un render target compartido.
+   3. La cara muestra ese render target en coordenadas de pantalla.
+   4. "blend" lo dibuja a pantalla completa al entrar al portal.
 
-   CLAVES QUE ACEPTA CADA ESCENA (config.escenas[i]):
+   CLAVES DE CADA ESCENA (config.escenas[i]):
+     modelo, ajuste, escala, posicion, rotacion, fov, camara, fondo,
+     luz, entorno, emision, exposicion, material, alCargar, crear, textos
 
-     modelo      ruta del .glb
-     ajuste      { ancho } escala automática al ancho dado, centra el
-                 modelo y apoya su base en y = 0
-     escala      escala fija (si no usas "ajuste")
-     posicion    [x, y, z]  (z negativo = hacia adentro del portal).
-                 Con "ajuste" es un desplazamiento sobre el centrado
-     rotacion    [x, y, z] en radianes
-     fov         fov de la cámara dentro de esta escena
-     camara      { y, z, foco } o función (aspecto) => ({ y, z, foco })
-     fondo       color de fondo (también lo que ve el vidrio detrás)
-     luz         { ambiente, sol, color, solPos }  luces directas
-     entorno     { intensidad }  intensidad de los reflejos del entorno
-     emision     multiplicador del brillo propio de los materiales
-     exposicion  brillo final de toda la escena (1 = normal)
-     material    (material, malla) => {}  ajuste libre por material
-     alCargar    ({ THREE, modelo, raiz, escena, renderer }) => {}
-     crear       ({ THREE, raiz, escena, dibujar, renderer }) => {}
-     textos      { titulo, numero, descripcion, pie, color, fuente, tamano }
-
-   Para probar valores en vivo desde la consola:
+   Probar valores en vivo desde la consola:
      const e = tuboAbout.portales.config.escenas[0];
      e.exposicion = 0.8;
      tuboAbout.portales.aplicar(0);
    ========================================================= */
 
+/* ---------- optimización: secciones donde se renderiza ---------- */
+
+const RANGO = { desde: 3, hasta: 6 }; // índices 3 a 6 = secciones 4 a 7
+const ESPERA_CONGELAR = 2000; // ms para que termine la animación de salida
+
 const ALTO_CARA = 2; // mismo valor que "alto" en ajustar() de tuboabout.js
 const ALTO_REFERENCIA = 1.61803398875; // alto del Frame original en R3F
-const K = ALTO_CARA / ALTO_REFERENCIA; // escala de contenido para conservar el encuadre original
+const K = ALTO_CARA / ALTO_REFERENCIA;
 
 const POR_DEFECTO = {
-  calidad: 1, // multiplicador de resolución del render target (baja a 0.75 si va lento)
-  msaa: 4, // antialiasing del render target
-  fov: 75, // fov por defecto de la cámara dentro del portal (se puede cambiar por escena)
+  calidad: 1, // resolución del render target (baja a 0.75 si va lento)
+  msaa: 4,
+  fov: 75,
   evento: 'click', // 'click' o 'dblclick'
-  cursor: true, // pointer al pasar sobre la cara centrada
-  luces: true, // false = ninguna escena usa luces directas
+  cursor: true,
+  luces: true,
 
-  // Posición por defecto de la cámara dentro del portal, en unidades del Frame original
   camara: { y: 0.5, z: 0.25, foco: -2 },
 
   entrada: { duracion: 1.4, ease: 'power3.inOut' },
   salida: { duracion: 1.0, ease: 'power3.inOut' },
 
-  // Rueda hacia atrás (arriba) estando dentro del portal vuelve al tubo
   salirConScroll: true,
-  bloqueoScroll: 400, // ms que se ignora la rueda tras salir (inercia del trackpad)
+  bloqueoScroll: 400, // ms que se ignora la rueda tras salir
 
-  // Giro de la escena con el mouse (arrastrar) estando dentro del portal
   orbita: {
     habilitada: true,
-    sensibilidad: 0.005, // radianes por píxel arrastrado
-    suavizado: 0.12, // 0 a 1, más alto = más directo
-    maxYaw: Math.PI, // giro horizontal máximo a cada lado
-    minPolar: 0.15, // límite superior de la cámara (0 = justo arriba)
-    maxPolar: Math.PI / 2 // límite inferior: no baja del horizonte, como el original
+    sensibilidad: 0.005,
+    suavizado: 0.12,
+    maxYaw: Math.PI,
+    minPolar: 0.15,
+    maxPolar: Math.PI / 2
   },
 
   escenas: []
@@ -85,12 +63,7 @@ const POR_DEFECTO = {
 const _v3 = new THREE.Vector3();
 
 
-/* =========================================================
-   AJUSTE AUTOMÁTICO DEL MODELO
-   Escala el modelo a un ancho dado, lo centra en X/Z y apoya
-   su base en y = 0.
-   ========================================================= */
-
+/* Escala el modelo a un ancho dado, lo centra en X/Z y apoya su base en y = 0 */
 function ajustarModelo(modelo, { ancho = 2.4 } = {}) {
 
   modelo.updateMatrixWorld(true);
@@ -123,21 +96,32 @@ export function crearPortales(opciones) {
     caras,
     cont,
     caraActual, // () => índice de la cara centrada
-    puedeEntrar, // () => boolean
+    puedeEntrar: puedeEntrarTubo, // () => boolean
     dibujar, // () => redibuja el tubo
-    alEntrar, // () => congela interacción y aplica transformaciones del tubo
-    alSalir // () => reactiva interacción
+    alEntrar,
+    alSalir
   } = opciones;
 
   const gs = window.gsap;
 
+  /* ---------- estado del congelado ---------- */
+
+  let enRango = false;
+  let congelado = true; // la página arranca en la sección 1
+  let pendiente = true; // permite un dibujo tras redimensionar
+  let tCongelar = null;
+
+  const puedeEntrar = () => enRango && puedeEntrarTubo();
+
+  const config = opciones.config || {};
+
   const C = {
     ...POR_DEFECTO,
-    ...(opciones.config || {}),
-    camara: { ...POR_DEFECTO.camara, ...((opciones.config || {}).camara || {}) },
-    entrada: { ...POR_DEFECTO.entrada, ...((opciones.config || {}).entrada || {}) },
-    salida: { ...POR_DEFECTO.salida, ...((opciones.config || {}).salida || {}) },
-    orbita: { ...POR_DEFECTO.orbita, ...((opciones.config || {}).orbita || {}) }
+    ...config,
+    camara: { ...POR_DEFECTO.camara, ...(config.camara || {}) },
+    entrada: { ...POR_DEFECTO.entrada, ...(config.entrada || {}) },
+    salida: { ...POR_DEFECTO.salida, ...(config.salida || {}) },
+    orbita: { ...POR_DEFECTO.orbita, ...(config.orbita || {}) }
   };
 
   const O = C.orbita;
@@ -147,8 +131,6 @@ export function crearPortales(opciones) {
 
   /* =======================================================
      CARGADOR DE MODELOS
-     Los .glb "-transformed" de gltfjsx suelen venir con
-     compresión Draco y/o Meshopt, por eso se registran ambos.
      ======================================================= */
 
   const gltf = new GLTFLoader();
@@ -170,16 +152,14 @@ export function crearPortales(opciones) {
 
     const escena = new THREE.Scene();
 
-    // "raiz" sigue a la cara: su matriz se copia de la cara en cada frame
+    // "raiz" sigue a la cara
     const raiz = new THREE.Group();
     raiz.matrixAutoUpdate = false;
     escena.add(raiz);
 
-    // "contenido" es el equivalente al interior del <Frame> de R3F
     const contenido = new THREE.Group();
     raiz.add(contenido);
 
-    // Luces directas de la escena; sus valores salen de def.luz (ver aplicar)
     const ambiente = new THREE.AmbientLight(0xffffff, 0);
 
     const sol = new THREE.DirectionalLight(0xffffff, 0);
@@ -211,8 +191,6 @@ export function crearPortales(opciones) {
           else if (def.escala) modelo.scale.setScalar(def.escala);
 
           if (def.posicion) {
-
-            // Con "ajuste", la posición es un desplazamiento sobre el modelo centrado
             if (def.ajuste) modelo.position.add(_v3.fromArray(def.posicion));
             else modelo.position.fromArray(def.posicion);
           }
@@ -238,7 +216,6 @@ export function crearPortales(opciones) {
       );
     }
 
-    // Escena personalizada: crear({ THREE, raiz, escena, dibujar, renderer })
     if (typeof def.crear === 'function') {
       def.crear({ THREE, raiz: contenido, escena, dibujar, renderer });
     }
@@ -249,8 +226,6 @@ export function crearPortales(opciones) {
 
   /* =======================================================
      APLICAR CONFIGURACIÓN DE UNA ESCENA
-     Luz, fondo, exposición, entorno y materiales.
-     Se puede volver a llamar en vivo: tuboAbout.portales.aplicar(0)
      ======================================================= */
 
   function aplicar(i, redibujar = true) {
@@ -304,10 +279,8 @@ export function crearPortales(opciones) {
             m.emissiveIntensity = m.userData.emisionBase * (def.emision ?? 1);
           }
 
-          // Solo para los modelos que usan entorno; los demás conservan su valor
           if (def.entorno) m.envMapIntensity = intEntorno;
 
-          // Ajuste libre por material
           if (def.material) def.material(m, o);
         });
       });
@@ -316,7 +289,6 @@ export function crearPortales(opciones) {
     if (redibujar) dibujar();
   }
 
-  // Sin redibujar: dibujar() todavía no puede usarse mientras se crean los portales
   caras.forEach((_, i) => aplicar(i, false));
 
 
@@ -331,7 +303,6 @@ export function crearPortales(opciones) {
 
   const resolucion = new THREE.Vector2(1, 1);
 
-  // Material de las caras: muestrea el render target en espacio de pantalla
   const materialCara = new THREE.ShaderMaterial({
 
     uniforms: {
@@ -366,7 +337,6 @@ export function crearPortales(opciones) {
     malla.material = materialCara;
   });
 
-  // Superposición a pantalla completa: es el "blend" del portal
   const escenaSuperpuesta = new THREE.Scene();
   const camaraSuperpuesta = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
@@ -418,16 +388,15 @@ export function crearPortales(opciones) {
      ======================================================= */
 
   const estado = {
-    activo: -1, // índice de la cara en la que se entró, -1 = fuera
-    t: 0, // progreso del vuelo de cámara 0 → 1
-    blend: 0, // 0 = solo el plano, 1 = el portal llena la pantalla
-    saliendo: false // true mientras dura la animación de salida
+    activo: -1,
+    t: 0,
+    blend: 0,
+    saliendo: false
   };
 
-  // Giro de la cámara alrededor del foco del portal (yaw = horizontal, pitch = vertical)
   const orbita = { yaw: 0, pitch: 0, objYaw: 0, objPitch: 0 };
 
-  let phi0 = Math.PI / 2; // ángulo polar de la cámara al entrar
+  let phi0 = Math.PI / 2;
   let rafOrbita = null;
 
   let arrastrando = false;
@@ -435,7 +404,7 @@ export function crearPortales(opciones) {
   let ultimoX = 0;
   let ultimoY = 0;
 
-  let bloqueoHasta = 0; // marca de tiempo hasta la que se ignora la rueda
+  let bloqueoHasta = 0;
 
   const base = {
     pos: new THREE.Vector3(),
@@ -462,9 +431,6 @@ export function crearPortales(opciones) {
   const _esf = new THREE.Spherical();
 
 
-  /* ---------- tamaño ---------- */
-
-  // Llamar después de fijar camera.position / fov en ajustar() de tuboabout.js
   function ajustar() {
 
     renderer.getDrawingBufferSize(_tam);
@@ -483,8 +449,6 @@ export function crearPortales(opciones) {
   }
 
 
-  /* ---------- destino de la cámara dentro del portal ---------- */
-
   function calcularDestino(i) {
 
     tubo.updateMatrixWorld(true);
@@ -492,7 +456,6 @@ export function crearPortales(opciones) {
     const malla = caras[i];
     const def = C.escenas[i] || {};
 
-    // def.camara puede ser un objeto o una función (aspecto) => ({ y, z, foco })
     const extra = typeof def.camara === 'function'
       ? def.camara(camera.aspect)
       : (def.camara || {});
@@ -505,13 +468,11 @@ export function crearPortales(opciones) {
     destino.foco.set(0, 0, cam.foco * K);
     malla.localToWorld(destino.foco);
 
-    // Ángulo polar de partida: sirve para limitar cuánto se puede subir o bajar al girar
     _off.copy(destino.pos).sub(destino.foco);
     phi0 = _esf.setFromVector3(_off).phi;
   }
 
 
-  // Posición final de la cámara dentro del portal, con el giro del mouse aplicado
   function posicionDestino() {
 
     if (orbita.yaw === 0 && orbita.pitch === 0) return destino.pos;
@@ -545,7 +506,6 @@ export function crearPortales(opciones) {
       _foco.lerpVectors(base.foco, destino.foco, t);
       camera.lookAt(_foco);
 
-      // fov de la escena activa; si no define uno, usa el global
       const fovDentro = (C.escenas[estado.activo] || {}).fov ?? C.fov;
 
       camera.fov = THREE.MathUtils.lerp(base.fov, fovDentro, t);
@@ -582,7 +542,6 @@ export function crearPortales(opciones) {
 
     const p = portales[i];
 
-    // La raíz del portal toma la posición y rotación de la cara
     p.raiz.matrix.copy(caras[i].matrixWorld).multiply(_escala);
     p.raiz.matrixWorldNeedsUpdate = true;
 
@@ -600,8 +559,12 @@ export function crearPortales(opciones) {
   }
 
 
-  // Sustituye a renderer.render(scene, camera) en dibujar()
   function renderizar() {
+
+    // fuera del rango no se renderiza nada
+    if (congelado && !pendiente) return;
+
+    pendiente = false;
 
     const autoClearPrevio = renderer.autoClear;
 
@@ -614,7 +577,6 @@ export function crearPortales(opciones) {
     renderer.setRenderTarget(null);
     renderer.clear();
 
-    // Con el portal totalmente abierto el tubo queda tapado: no se dibuja
     if (estado.blend < 1) {
 
       for (let i = 0; i < caras.length; i++) {
@@ -623,10 +585,8 @@ export function crearPortales(opciones) {
 
         pintarPortal(i);
 
-        // Exposición propia de la escena de esta cara
         materialCara.uniforms.exposicion.value = portales[i].exposicion;
 
-        // Se dibuja solo esta cara; el render target es compartido
         caras.forEach((m, j) => { m.visible = j === i; });
 
         renderer.render(scene, camera);
@@ -663,8 +623,6 @@ export function crearPortales(opciones) {
   }
 
 
-  /* ---------- giro de la cámara con el mouse ---------- */
-
   function detenerOrbita() {
 
     if (rafOrbita !== null) {
@@ -688,7 +646,6 @@ export function crearPortales(opciones) {
   }
 
 
-  // Suaviza el giro hacia el objetivo mientras el mouse arrastra
   function animarOrbita() {
 
     if (rafOrbita !== null) return;
@@ -724,7 +681,8 @@ export function crearPortales(opciones) {
   }
 
 
-  // Cursor y gestos táctiles mientras se está dentro del portal
+  let sobre = false;
+
   function modoDentro(activo) {
 
     const girar = activo && O.habilitada;
@@ -732,8 +690,6 @@ export function crearPortales(opciones) {
     sobre = false;
 
     document.documentElement.style.cursor = girar ? 'grab' : '';
-
-    // En pantallas táctiles evita que el arrastre haga scroll en vez de girar
     document.documentElement.style.touchAction = girar ? 'none' : '';
     document.body.style.touchAction = girar ? 'none' : '';
   }
@@ -780,7 +736,6 @@ export function crearPortales(opciones) {
       onUpdate: dibujar
     }, 0);
 
-    // El portal se expande en la segunda mitad del vuelo
     tl.to(estado, {
       blend: 1,
       duration: E.duracion * 0.5,
@@ -794,12 +749,10 @@ export function crearPortales(opciones) {
 
     if (estado.activo === -1) return;
 
-    // Una salida animada ya en curso no se reinicia (la rueda dispara muchos eventos seguidos)
     if (estado.saliendo && !rapido) return;
 
     if (tl) tl.kill();
 
-    // El giro vuelve a su posición inicial junto con la cámara
     detenerOrbita();
 
     orbita.objYaw = 0;
@@ -821,7 +774,6 @@ export function crearPortales(opciones) {
 
       modoDentro(false);
 
-      // Ignora la inercia del trackpad para que no mueva la sección de la página
       if (!rapido) bloqueoHasta = performance.now() + C.bloqueoScroll;
 
       if (alSalir) alSalir();
@@ -890,11 +842,8 @@ export function crearPortales(opciones) {
   }
 
 
-  let sobre = false;
-
   function alMover(e) {
 
-    // Arrastrando dentro del portal: gira la escena
     if (arrastrando) {
 
       alArrastrar(e);
@@ -907,7 +856,7 @@ export function crearPortales(opciones) {
     if (!C.cursor) return;
     if (e.pointerType && e.pointerType !== 'mouse') return;
 
-    const golpe = estado.activo === -1 && puedeEntrar() && golpeaCaraCentrada(e);
+    const golpe = puedeEntrar() && golpeaCaraCentrada(e);
 
     if (golpe !== sobre) {
 
@@ -924,7 +873,6 @@ export function crearPortales(opciones) {
 
     if (objetivo && objetivo.closest) {
 
-      // Cualquier elemento con data-portal-salir cierra el portal
       if (objetivo.closest('[data-portal-salir]')) {
 
         salir();
@@ -932,7 +880,6 @@ export function crearPortales(opciones) {
         return;
       }
 
-      // Enlaces, botones y elementos marcados no abren el portal
       if (objetivo.closest('a, button, input, textarea, select, [data-no-portal]')) return;
     }
 
@@ -942,13 +889,10 @@ export function crearPortales(opciones) {
   }
 
 
-  /* ---------- girar la escena arrastrando ---------- */
-
   function alBajar(e) {
 
     if (!O.habilitada) return;
 
-    // Solo cuando ya se llegó dentro del portal y no se está saliendo
     if (estado.activo === -1 || estado.saliendo || estado.t < 1) return;
 
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -980,7 +924,6 @@ export function crearPortales(opciones) {
     ultimoX = e.clientX;
     ultimoY = e.clientY;
 
-    // Arrastrar a la derecha gira la escena hacia la derecha; arrastrar hacia abajo sube la cámara
     orbita.objYaw = THREE.MathUtils.clamp(
       orbita.objYaw - dx * O.sensibilidad,
       -O.maxYaw,
@@ -1010,18 +953,14 @@ export function crearPortales(opciones) {
   }
 
 
-  /* ---------- scroll atrás = volver al tubo ---------- */
-
   function alRueda(e) {
 
-    // Zoom del navegador (ctrl + rueda): no se toca
     if (e.ctrlKey) return;
 
     const dentroDelPortal = estado.activo !== -1;
 
     if (!dentroDelPortal && performance.now() >= bloqueoHasta) return;
 
-    // Dentro del portal, o justo después de salir, la rueda no mueve la página
     e.preventDefault();
     e.stopPropagation();
 
@@ -1045,7 +984,6 @@ export function crearPortales(opciones) {
       e.target.closest('input, textarea, select')
     ) return;
 
-    // Escape, flecha arriba y RePág equivalen a scroll hacia atrás
     if (e.key === 'Escape' || e.key === 'ArrowUp' || e.key === 'PageUp') {
 
       e.preventDefault();
@@ -1056,7 +994,6 @@ export function crearPortales(opciones) {
       return;
     }
 
-    // Las teclas de avance no mueven la página mientras se está dentro
     if (['ArrowDown', 'PageDown', ' ', 'End'].includes(e.key)) {
 
       e.preventDefault();
@@ -1065,19 +1002,42 @@ export function crearPortales(opciones) {
   }
 
 
+  /* =======================================================
+     CONGELAR FUERA DE LAS SECCIONES 4 A 7
+     ======================================================= */
+
+  function alCambiarSeccion(e) {
+
+    const idx = e.detail && e.detail.seccion;
+
+    enRango = idx >= RANGO.desde && idx <= RANGO.hasta;
+
+    clearTimeout(tCongelar);
+
+    if (enRango) {
+      congelado = false;
+      return;
+    }
+
+    detenerOrbita();
+
+    tCongelar = setTimeout(() => { congelado = true; }, ESPERA_CONGELAR);
+  }
+
+
+  window.addEventListener('secciones:cambio', alCambiarSeccion);
   window.addEventListener('pointermove', alMover, { passive: true });
   window.addEventListener('pointerdown', alBajar);
   window.addEventListener('pointerup', alSoltar);
   window.addEventListener('pointercancel', alSoltar);
   window.addEventListener(C.evento, alClic);
-
-  // Fase de captura y no pasivo: así se adelanta al sistema de scroll de la página
   window.addEventListener('wheel', alRueda, { passive: false, capture: true });
   window.addEventListener('keydown', alTeclear, true);
 
 
   function destruir() {
 
+    window.removeEventListener('secciones:cambio', alCambiarSeccion);
     window.removeEventListener('pointermove', alMover);
     window.removeEventListener('pointerdown', alBajar);
     window.removeEventListener('pointerup', alSoltar);
@@ -1086,6 +1046,7 @@ export function crearPortales(opciones) {
     window.removeEventListener('wheel', alRueda, { capture: true });
     window.removeEventListener('keydown', alTeclear, true);
 
+    clearTimeout(tCongelar);
     detenerOrbita();
     modoDentro(false);
 
@@ -1101,7 +1062,15 @@ export function crearPortales(opciones) {
 
   return {
     renderizar,
-    ajustar,
+
+    // tras redimensionar se permite un dibujo, aunque esté congelado
+    ajustar() {
+      ajustar();
+      pendiente = true;
+    },
+
+    suspender: detenerOrbita, // lo usa tuboabout.js
+
     entrar,
     salir,
     aplicar,
