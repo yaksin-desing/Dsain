@@ -261,7 +261,7 @@ const ESCENAS = [
     crear: ({ renderer, escena, raiz }) => {
 
       // fondo con más color para que el cristal se lea (solo azules)
-      raiz.add(cupula(30, { centro: '#d9e2ff', medio: '#b3c3fb', borde: '#8da3f2' }));
+      raiz.add(cupula(30, { centro: '#c2ccff', medio: '#5566ff', borde: '#0004ee' }));
 
       raiz.add(sombraContacto({ ancho: 2.4, posicion: [0, -0.76, -4.4], opacidad: 0.5 }));
 
@@ -453,7 +453,7 @@ const ESCENAS = [
     crear: ({ renderer, escena, raiz }) => {
 
       // fondo con más color para que el cristal se lea (solo azules)
-      raiz.add(cupula(30, { centro: '#d9e2ff', medio: '#b3c3fb', borde: '#8da3f2' }));
+      raiz.add(cupula(30, { centro: '#c2ccff', medio: '#5566ff', borde: '#0004ee' }));
 
       raiz.add(sombraContacto({ ancho: 2.4, posicion: [0, -0.76, -4.4], opacidad: 0.5 }));
 
@@ -467,7 +467,7 @@ const ESCENAS = [
     textos: {
       titulo: 'UX - Writing',
       numero: '/03',
-      descripcion: '	Contenidos estratégicos que comunican, orientan y conectan en cada interacción.',
+      descripcion: 'Contenidos estratégicos que comunican, orientan y conectan en cada interacción.',
       pie: 'Junior',
       color: '#0a1670'
     },
@@ -645,7 +645,7 @@ const ESCENAS = [
     crear: ({ renderer, escena, raiz }) => {
 
       // fondo con más color para que el cristal se lea (solo azules)
-      raiz.add(cupula(30, { centro: '#d9e2ff', medio: '#b3c3fb', borde: '#8da3f2' }));
+      raiz.add(cupula(30, { centro: '#c2ccff', medio: '#5566ff', borde: '#0004ee' }));
 
       raiz.add(sombraContacto({ ancho: 2.4, posicion: [0, -0.76, -4.4], opacidad: 0.5 }));
 
@@ -837,7 +837,7 @@ const ESCENAS = [
     crear: ({ renderer, escena, raiz }) => {
 
       // fondo con más color para que el cristal se lea (solo azules)
-      raiz.add(cupula(30, { centro: '#d9e2ff', medio: '#b3c3fb', borde: '#8da3f2' }));
+      raiz.add(cupula(30, { centro: '#c2ccff', medio: '#5566ff', borde: '#0004ee' }));
 
       raiz.add(sombraContacto({ ancho: 2.4, posicion: [0, -0.76, -4.4], opacidad: 0.5 }));
 

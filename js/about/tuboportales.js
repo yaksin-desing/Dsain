@@ -56,6 +56,7 @@ const POR_DEFECTO = {
     minPolar: 0.15,
     maxPolar: Math.PI / 2
   },
+  colorReverso: '#0004ee', // color de la parte de atrás
 
   escenas: []
 };
@@ -303,6 +304,7 @@ export function crearPortales(opciones) {
 
   const resolucion = new THREE.Vector2(1, 1);
 
+// frente: muestra la escena del portal
   const materialCara = new THREE.ShaderMaterial({
 
     uniforms: {
@@ -329,7 +331,14 @@ export function crearPortales(opciones) {
       }
     `,
 
-    side: THREE.DoubleSide,
+    side: THREE.FrontSide,
+    toneMapped: false
+  });
+
+  // reverso: color plano, sin textura
+  const materialReverso = new THREE.MeshBasicMaterial({
+    color: C.colorReverso || '#0004ee',
+    side: THREE.BackSide,
     toneMapped: false
   });
 
@@ -424,6 +433,7 @@ export function crearPortales(opciones) {
   const _normal = new THREE.Vector3();
   const _haciaCamara = new THREE.Vector3();
   const _escala = new THREE.Matrix4().makeScale(K, K, K);
+  const _giroReverso = new THREE.Matrix4().makeRotationY(Math.PI);
   const _tam = new THREE.Vector2();
   const _colorPrevio = new THREE.Color();
   const _off = new THREE.Vector3();
@@ -538,12 +548,17 @@ export function crearPortales(opciones) {
   }
 
 
-  function pintarPortal(i) {
+  function pintarPortal(i, voltear = false) {
 
-    const p = portales[i];
+  const p = portales[i];
 
-    p.raiz.matrix.copy(caras[i].matrixWorld).multiply(_escala);
-    p.raiz.matrixWorldNeedsUpdate = true;
+  p.raiz.matrix.copy(caras[i].matrixWorld);
+
+  // gira la escena 180° para que quede "detrás" de la cara vista desde atrás
+  if (voltear) p.raiz.matrix.multiply(_giroReverso);
+
+  p.raiz.matrix.multiply(_escala);
+  p.raiz.matrixWorldNeedsUpdate = true;
 
     renderer.getClearColor(_colorPrevio);
     const alfaPrevio = renderer.getClearAlpha();
@@ -581,11 +596,21 @@ export function crearPortales(opciones) {
 
       for (let i = 0; i < caras.length; i++) {
 
-        if (!esFrontal(caras[i])) continue;
+        const detras = !esFrontal(caras[i]);
 
-        pintarPortal(i);
+        // al entrar, la cámara cruza la cara activa: no debe taparla el color
+        if (detras && i === estado.activo) continue;
 
-        materialCara.uniforms.exposicion.value = portales[i].exposicion;
+        if (detras) {
+
+          caras[i].material = materialReverso;
+
+        } else {
+
+          caras[i].material = materialCara;
+          pintarPortal(i);
+          materialCara.uniforms.exposicion.value = portales[i].exposicion;
+        }
 
         caras.forEach((m, j) => { m.visible = j === i; });
 
@@ -1057,6 +1082,7 @@ export function crearPortales(opciones) {
     materialSuperpuesto.dispose();
     quad.geometry.dispose();
     draco.dispose();
+    materialReverso.dispose();
   }
 
 

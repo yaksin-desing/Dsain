@@ -937,14 +937,13 @@ body.nav-fondo .barra_nav {
       p {
         margin: 0;
         color: $colorp;
-        text-transform: uppercase; // todo en mayúsculas como en la imagen
-        font-family: "light";
         position: relative;
         z-index: 100;
+        font-family: "light";
       }
 
       strong {
-        font-family: "Medium"; // en tu imagen "UNE" y "PUNTO" se ven más gruesos
+        font-family: "bold"; // en tu imagen "UNE" y "PUNTO" se ven más gruesos
         font-weight: normal;
       }
 
@@ -955,11 +954,104 @@ body.nav-fondo .barra_nav {
         line-height: 1.25;
         letter-spacing: 0.04em;
         text-align: left;
+        text-transform: uppercase; // todo en mayúsculas como en la imagen
       }
 
       .parr-inferior {
         align-self: flex-end; // abajo a la derecha
         width: 30vw; // bloque angosto
+        font-size: 0.85vw;
+        line-height: 1.25;
+        letter-spacing: 0.06em;
+        text-align: right; // el bloque va a la derecha, pero el texto alineado a la izquierda
+      }
+    }
+  }
+
+  #section_diez {
+    .contenido-texto {
+      position: relative;
+      display: flex;
+      justify-content: center; /* Centra horizontalmente */
+      align-items: center; 
+      flex-direction: column; // apila los dos párrafos
+      justify-content: space-between; // uno arriba, otro abajo
+      width: 100%;
+      height: 100%;
+      padding: 12vh 2vw 5vh 2vw;
+      box-sizing: border-box;
+      z-index: 999;
+      pointer-events: none; // no bloquea la interacción con la nube 3D
+      // border: solid 1px black;      // solo para depurar
+
+      p {
+        margin: 0;
+        color: $colorp;
+        position: relative;
+        z-index: 100;
+        font-family: "light";
+      }
+
+      strong {
+        font-family: "bold"; // en tu imagen "UNE" y "PUNTO" se ven más gruesos
+        font-weight: normal;
+      }
+
+      .parr-superior {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 70%;
+        font-size: 2.3vw;
+        line-height: 1.25;
+        letter-spacing: 0.04em;
+        text-align: center;
+      }
+
+    }
+  }
+
+    #section_oncee {
+    .contenido-texto {
+      position: relative;
+      display: flex;
+      flex-direction: column; // apila los dos párrafos
+      justify-content: space-between; // uno arriba, otro abajo
+      width: 100%;
+      height: 100%;
+      padding: 12vh 2vw 5vh 2vw;
+      box-sizing: border-box;
+      z-index: 999;
+      pointer-events: none; // no bloquea la interacción con la nube 3D
+      // border: solid 1px black;      // solo para depurar
+
+      p {
+        margin: 0;
+        color: $colorp;
+        position: relative;
+        z-index: 100;
+        font-family: "light";
+      }
+
+      strong {
+        font-family: "bold"; // en tu imagen "UNE" y "PUNTO" se ven más gruesos
+        font-weight: normal;
+      }
+
+      .parr-superior {
+        align-self: flex-start; // arriba a la izquierda
+        width: 37vw; // fuerza el salto en 4 líneas
+        font-size: 2.3vw;
+        line-height: 1.25;
+        letter-spacing: 0.04em;
+        text-align: left;
+        text-transform: uppercase;
+      }
+
+      .parr-inferior {
+        align-self: flex-end; // abajo a la derecha
+        width: 37vw; // bloque angosto
         font-size: 0.85vw;
         line-height: 1.25;
         letter-spacing: 0.06em;
