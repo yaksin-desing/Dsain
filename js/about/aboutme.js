@@ -79,7 +79,7 @@ const CARRUSEL = {
     aspectoRef: 1.7,        // desde esta proporción (ancho/alto) hacia abajo se compensa
     maxEscala: 3.5,         // tope del aumento automático
     corte: 470,             // ancho (px) del contenedor desde el que cuenta como teléfono
-    movil: { anchoVista: null, desfaseY: -1 }   // ajuste manual solo para teléfono (null = automático)
+    movil: { anchoVista: 0.07, desfaseY: -1 }   // ajuste manual solo para teléfono (null = automático)
   },
   separacion: 0.1,                // hueco entre tarjetas (0 = pegadas, forman una sola cinta)
   segmentos: 24,                // resolución del doblez de cada tarjeta (más = más suave)
