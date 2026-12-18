@@ -218,6 +218,31 @@
     });
   };
 
+    /* ---------------------------------------------------
+     PAUSA DE ESCENAS EN EL PIE DE PÁGINA
+  --------------------------------------------------- */
+  const FOOTER = 12;
+
+  window.conPausaEnFooter = function (alCambiar, { pausar, reanudar }) {
+    let ultima = 0;
+    let congelada = false;
+
+    window.addEventListener('secciones:cambio', (e) => {
+      const { seccion } = e.detail;
+
+      if (seccion === FOOTER) {
+        if (!congelada) { congelada = true; pausar(); }
+        return; // la escena no se entera del footer
+      }
+
+      if (congelada) { congelada = false; reanudar(); }
+
+      if (seccion === ultima) return; // al volver no repite la transición
+      ultima = seccion;
+      alCambiar(e);
+    });
+  };
+
   window.ANIM = ANIM;
 
 })();

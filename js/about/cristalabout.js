@@ -721,6 +721,7 @@ function iniciar(cont) {
   let roto = false;
   let visible = false;
   let raf = null;
+  let congelado = false;    // true mientras se está en el pie de página
   let tPrev = 0;
   let tRoto = 0;
 
@@ -2554,9 +2555,7 @@ function iniciar(cont) {
 
   function arrancar() {
 
-    log('arrancar()', { raf, despierto, activo, hidden: document.hidden });
-
-    if (raf !== null || !despierto || !activo || document.hidden) return;
+    if (congelado || raf !== null || !despierto || !activo || document.hidden) return;
 
     tPrev = performance.now();
     raf = requestAnimationFrame(bucle);
@@ -2566,6 +2565,29 @@ function iniciar(cont) {
 
     if (raf !== null) cancelAnimationFrame(raf);
     raf = null;
+  }
+
+    function congelar() {
+
+    if (!activo) return;
+
+    congelado = true;
+    parar();                                  // sin bucle: ni física ni render
+
+    cont.style.transition = 'opacity .5s ease';
+    cont.style.opacity = '0';                 // deja ver el pie de página
+  }
+
+  function descongelar() {
+
+    if (!congelado) return;
+
+    congelado = false;
+
+    cont.style.transition = 'opacity .5s ease';
+    cont.style.opacity = visible ? '1' : '0';
+
+    arrancar();                               // sigue desde donde quedó
   }
 
   function bucle(ahora) {
@@ -2855,7 +2877,7 @@ function iniciar(cont) {
     tReset = setTimeout(reiniciar, 650);
   }
 
-  window.addEventListener('secciones:cambio', (e) => {
+   function alCambiarSeccion(e) {
 
     const s = e.detail && e.detail.seccion;
 
@@ -2894,8 +2916,9 @@ function iniciar(cont) {
         tSueno = setTimeout(dormir, 700);   // espera a que termine el fundido
       }
     }
-  });
+  }
 
+  window.conPausaEnFooter(alCambiarSeccion, { pausar: congelar, reanudar: descongelar });
   window.addEventListener('tubo:fondo', (e) => {
 
     log('tubo:fondo', e.detail);

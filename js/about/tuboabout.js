@@ -868,8 +868,8 @@ const TUBO = {
   /* ---------- portales 3D por cara ---------- */
 
   portales: {
-    // calidad: 1,        // baja a 0.75 si va pesado
-    // msaa: 4,
+    calidad: 1,        // baja a 0.75 si va pesado
+    msaa: 4,
     // fov: 75,           // fov por defecto dentro del portal (cada escena puede tener el suyo)
     // evento: 'click',   // o 'dblclick'
     // cursor: true,
@@ -1733,6 +1733,7 @@ function iniciar(cont) {
   let escalaFondo = 1;
 
   function ajustar() {
+    if (cont.style.display === 'none') return;
 
     const W = Math.max(1, cont.clientWidth);
     const H = Math.max(1, cont.clientHeight);
@@ -2108,8 +2109,18 @@ function iniciar(cont) {
     const destino = activo ? 1 : 0;
 
     if (destinoFondo === destino) return;
+        if (activo && portales) portales.vaciar(true);   // la escena desaparece antes de crecer
 
     destinoFondo = destino;
+
+        if (activo && portales) portales.vaciar(true);    // al expandir: la escena desaparece
+
+    if (!activo && portales) {
+      // al contraer: la escena vuelve cuando la cara ya casi está en su sitio
+      const espera = 0.4 + TUBO.fondo.contraer.duracion * 0.6;
+      if (gs) gs.delayedCall(espera, () => portales.vaciar(false));
+      else portales.vaciar(false);
+    }
 
     if (twFondo) twFondo.kill();
 
@@ -2120,6 +2131,8 @@ function iniciar(cont) {
     if (!gs) {
 
       estado.expansion = destino;
+
+              if (!activo && portales) portales.vaciar(false);   // al terminar de contraerse, vuelve la escena
 
       dibujar();
 
@@ -2133,7 +2146,7 @@ function iniciar(cont) {
     }
 
     twFondo = gs.to(estado, {
-
+      delay: activo ? 0 : 0.4,
       expansion: destino,
 
       duration: F.duracion,
@@ -2257,6 +2270,7 @@ function iniciar(cont) {
 
     estado.expansion = 0;
     destinoFondo = 0;
+    if (portales) portales.vaciar(false);
 
     const S = TUBO.salida;
 
@@ -2297,29 +2311,50 @@ function iniciar(cont) {
      EVENTO DE CAMBIO DE SECCIONES
      ======================================================= */
 
+  const idxCristal = secs.findIndex((s) => s.hasAttribute('data-cristal'));
+  let idxActual = 0;
+
+  function ocultarTubo() {
+    clearTimeout(tSuspender);
+    suspender();                     // sin render, sin mouse, sin giroscopio
+    cont.style.display = 'none';     // conserva cara, giro y expansión
+  }
+
+  // el cristal ya cubre la pantalla: el tubo sobra
+  window.addEventListener('cristal:roto', () => {
+    if (idxActual === idxCristal) ocultarTubo();
+  });
+
   window.addEventListener('secciones:cambio', (e) => {
 
-    // Si se estaba dentro de un portal, sale al instante
     if (portales) portales.salir(true);
 
     const idx = e.detail && e.detail.seccion;
+    idxActual = idx;
 
-        const enRango = mapa.has(idx); // secciones que tienen data-tubo-cara
+    // secciones 9 a 12 y pie de página: tubo apagado e intacto
+    if (idxCristal !== -1 && idx > idxCristal) {
+      ocultarTubo();
+      return;
+    }
 
-    if (enRango) despertar(); // antes de animar la entrada
+    // de la 9 a la 8: el cristal lo tapa todo, sigue apagado
+    if (idx === idxCristal && cont.style.display === 'none') return;
 
-    if (mapa.has(idx)) {
+    cont.style.display = '';
 
+    const enRango = mapa.has(idx);
+
+    if (enRango) {
+      despertar();
       entrar(mapa.get(idx));
-
       fondo(expandir.has(idx));
-
+            if (!expandir.has(idx) && portales) {
+        gs ? gs.delayedCall(2, () => portales.vaciar(false)) : portales.vaciar(false);
+      }
     } else if (dentro && idx > ultimoTubo) {
-
       pausar();
-
     } else {
-
       salir();
     }
 

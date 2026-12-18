@@ -342,6 +342,24 @@ export function crearPortales(opciones) {
     toneMapped: false
   });
 
+    // cara que asoma de lado: color plano, sin dibujar su escena
+  const materialPlano = new THREE.MeshBasicMaterial({
+    color: C.colorReverso,
+    side: THREE.FrontSide,
+    toneMapped: false
+  });
+
+    // cara 4 expandiéndose: sin escena, solo color
+  let vacio = false;
+
+  // mayor que la inclinación máxima del mouse (12°)
+  const MARGEN_REPOSO = THREE.MathUtils.degToRad(15);
+
+  function enReposo() {
+    const a = tubo.rotation.y + caraActual() * Math.PI / 2;
+    return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < MARGEN_REPOSO;
+  }
+
   caras.forEach((malla) => {
     malla.material = materialCara;
   });
@@ -594,16 +612,22 @@ export function crearPortales(opciones) {
 
     if (estado.blend < 1) {
 
+      const principal = estado.activo !== -1 ? estado.activo : caraActual();
+      const soloUna = estado.activo !== -1 || enReposo();
+
       for (let i = 0; i < caras.length; i++) {
 
         const detras = !esFrontal(caras[i]);
 
-        // al entrar, la cámara cruza la cara activa: no debe taparla el color
         if (detras && i === estado.activo) continue;
 
         if (detras) {
 
           caras[i].material = materialReverso;
+
+        } else if ((soloUna && i !== principal) || (vacio && i === caraActual())) {
+
+          caras[i].material = materialPlano;   // sin render de su escena
 
         } else {
 
@@ -733,6 +757,7 @@ export function crearPortales(opciones) {
     reiniciarOrbita();
 
     modoDentro(true);
+    actualizarEtiqueta();
 
     if (alEntrar) alEntrar();
 
@@ -784,6 +809,7 @@ export function crearPortales(opciones) {
     orbita.objPitch = 0;
 
     estado.saliendo = true;
+    actualizarEtiqueta();
 
     const cara = estado.activo;
 
@@ -1036,6 +1062,8 @@ export function crearPortales(opciones) {
     const idx = e.detail && e.detail.seccion;
 
     enRango = idx >= RANGO.desde && idx <= RANGO.hasta;
+    sobre = false;
+    actualizarEtiqueta();
 
     clearTimeout(tCongelar);
 
@@ -1059,6 +1087,154 @@ export function crearPortales(opciones) {
   window.addEventListener('wheel', alRueda, { passive: false, capture: true });
   window.addEventListener('keydown', alTeclear, true);
 
+    /* =======================================================
+     CÍRCULO CON TEXTO: "Entrar" sobre el portal, "Volver" dentro
+     ======================================================= */
+
+  const ETQ = {
+    activa: true,
+    tam: 110,                  // diámetro en px
+    fondo: '#ffffff',
+    color: '#0004ee',
+    fuente: 12,                // px
+    familia: 'Medium',
+    excluir: 'a, button, nav, input, textarea, select, [data-no-portal]',
+    textos: {
+      entrar: { es: 'Entrar', en: 'Enter', fr: 'Entrer' },
+      volver: { es: 'Volver', en: 'Back', fr: 'Retour' }
+    },
+    ...(config.etiqueta || {})
+  };
+
+  let etq = null;
+  let etqEstado = null;        // null | 'entrar' | 'volver'
+  let etqUI = false;           // el mouse está sobre menú, botones...
+  let moverX = null;
+  let moverY = null;
+
+  const punto = { x: 0, y: 0, hay: false };
+  const bajada = { x: 0, y: 0 };
+
+  if (ETQ.activa && gs && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+
+    const css = document.createElement('style');
+
+    css.textContent =
+      'html.cursor-etiqueta, html.cursor-etiqueta * { cursor: none !important; }' +
+      'html.cursor-etiqueta .cursorp, html.cursor-etiqueta .cursor { opacity: 0 !important; }';
+
+    document.head.appendChild(css);
+
+    etq = document.createElement('div');
+    etq.setAttribute('aria-hidden', 'true');
+
+    etq.style.cssText =
+      'position:fixed;top:0;left:0;z-index:10001;pointer-events:none;opacity:0;will-change:transform;' +
+      `width:${ETQ.tam}px;height:${ETQ.tam}px;border-radius:50%;box-sizing:border-box;padding:12px;` +
+      `background:${ETQ.fondo};color:${ETQ.color};display:flex;align-items:center;justify-content:center;` +
+            `text-align:center;text-transform:uppercase;font-family:"${ETQ.familia}",sans-serif;font-weight:normal;font-size:${ETQ.fuente}px;line-height:1.3`;
+
+    document.body.appendChild(etq);
+
+    gs.set(etq, { xPercent: -50, yPercent: -50, scale: 0 });
+
+    moverX = gs.quickTo(etq, 'x', { duration: 0.35, ease: 'power3' });
+    moverY = gs.quickTo(etq, 'y', { duration: 0.35, ease: 'power3' });
+  }
+
+  function idiomaEtiqueta() {
+    let l = 'es';
+    try { l = localStorage.getItem('lang') || document.documentElement.lang || 'es'; } catch (e) { }
+    return l.slice(0, 2).toLowerCase();
+  }
+
+  function queEtiqueta() {
+
+    if (!punto.hay || etqUI) return null;
+
+    if (estado.activo !== -1) return estado.saliendo ? null : 'volver';
+
+    return (sobre && puedeEntrar()) ? 'entrar' : null;
+  }
+
+  function actualizarEtiqueta() {
+
+    if (!etq) return;
+
+    const q = queEtiqueta();
+
+    if (q === etqEstado) return;
+
+    const antes = etqEstado;
+
+    etqEstado = q;
+
+    const raiz = document.documentElement;
+
+    if (q) {
+
+      const t = ETQ.textos[q];
+
+      etq.textContent = t[idiomaEtiqueta()] || t.es;
+
+      if (!antes) gs.set(etq, { x: punto.x, y: punto.y });
+
+      raiz.classList.add('cursor-etiqueta');
+
+      if (antes) {
+        // de "Entrar" a "Volver": pequeño latido
+        gs.fromTo(etq, { scale: 0.8 }, { scale: 1, opacity: 1, duration: 0.35, ease: 'back.out(1.7)', overwrite: 'auto' });
+      } else {
+        gs.to(etq, { scale: 1, opacity: 1, duration: 0.35, ease: 'back.out(1.7)', overwrite: 'auto' });
+      }
+
+    } else {
+
+      raiz.classList.remove('cursor-etiqueta');
+
+      gs.to(etq, { scale: 0, opacity: 0, duration: 0.25, ease: 'power2.in', overwrite: 'auto' });
+    }
+  }
+
+  function alMoverEtiqueta(e) {
+
+    if (!etq) return;
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+
+    punto.x = e.clientX;
+    punto.y = e.clientY;
+    punto.hay = true;
+
+    etqUI = !!(e.target.closest && e.target.closest(ETQ.excluir));
+
+    moverX(punto.x);
+    moverY(punto.y);
+
+    actualizarEtiqueta();
+  }
+
+  function alBajarEtiqueta(e) {
+    bajada.x = e.clientX;
+    bajada.y = e.clientY;
+  }
+
+  // clic sin arrastrar dentro del portal = volver
+  function alClicVolver(e) {
+
+    if (!etq || estado.activo === -1 || estado.saliendo || estado.t < 1) return;
+
+    if (e.target.closest && e.target.closest(ETQ.excluir)) return;
+
+    if (Math.hypot(e.clientX - bajada.x, e.clientY - bajada.y) > 6) return;   // fue un arrastre
+
+    salir();
+  }
+
+  window.addEventListener('pointermove', alMoverEtiqueta, { passive: true });
+  window.addEventListener('pointerdown', alBajarEtiqueta);
+  window.addEventListener('click', alClicVolver);
+  document.addEventListener('mouseleave', () => { punto.hay = false; actualizarEtiqueta(); });
+
 
   function destruir() {
 
@@ -1070,6 +1246,11 @@ export function crearPortales(opciones) {
     window.removeEventListener(C.evento, alClic);
     window.removeEventListener('wheel', alRueda, { capture: true });
     window.removeEventListener('keydown', alTeclear, true);
+        window.removeEventListener('pointermove', alMoverEtiqueta);
+    window.removeEventListener('pointerdown', alBajarEtiqueta);
+    window.removeEventListener('click', alClicVolver);
+    if (etq) etq.remove();
+    document.documentElement.classList.remove('cursor-etiqueta');
 
     clearTimeout(tCongelar);
     detenerOrbita();
@@ -1096,6 +1277,11 @@ export function crearPortales(opciones) {
     },
 
     suspender: detenerOrbita, // lo usa tuboabout.js
+
+        vaciar(v) {
+      vacio = !!v;
+      dibujar();
+    },
 
     entrar,
     salir,

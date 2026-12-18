@@ -58,7 +58,7 @@ const CARRUSEL = {
     '',   // 8
   ],
   /* donde `imagenes` esté vacío se dibuja un cartel de prueba (formas geométricas en verde bosque, rosa y crema) */
-  paleta: { verde: '#1d4a38', verdeOscuro: '#14352a', rosa: '#f1b5c4', rosaFuerte: '#e58fa6', crema: '#efe7d4' },
+  paleta: { verde: '#4907ff', verdeOscuro: '#0004ff', rosa: '#17f0ff', rosaFuerte: '#8fe2e5', crema: '#e9f9ff' },
 
   /* posición: la imagen central queda justo delante de la cámara inicial, en el plano Z que indiques */
   z: -17,                         // eje Z del mundo de la imagen central (la cámara inicial está en ESCENA_SCROLL.zBase = 19)
@@ -74,7 +74,13 @@ const CARRUSEL = {
 
   /* forma */
   anchoVista: 0.02,             // ancho de la imagen central como fracción del ancho de la pantalla (con ~0.42 se ven la central y parte de las dos vecinas)
-  proporcion: 1.6,              // ancho / alto de cada tarjeta (1.6 = 16:10, 1.78 = 16:9)
+  proporcion: 1.7,              // ancho / alto de cada tarjeta (1.6 = 16:10, 1.78 = 16:9)
+  responsivo: {
+    aspectoRef: 1.7,        // desde esta proporción (ancho/alto) hacia abajo se compensa
+    maxEscala: 3.5,         // tope del aumento automático
+    corte: 470,             // ancho (px) del contenedor desde el que cuenta como teléfono
+    movil: { anchoVista: null, desfaseY: -1 }   // ajuste manual solo para teléfono (null = automático)
+  },
   separacion: 0.1,                // hueco entre tarjetas (0 = pegadas, forman una sola cinta)
   segmentos: 24,                // resolución del doblez de cada tarjeta (más = más suave)
   filas: 14,                    // resolución vertical de cada tarjeta (para que la tela ondule bien)
@@ -85,7 +91,7 @@ const CARRUSEL = {
   arrastrar: true,              // true = clic sostenido sobre la cinta para moverla a izquierda o derecha
   abrirAlClic: true,            // true = un clic (sin arrastrar) sobre una tarjeta la saca de la cinta y la agranda en el centro, como un popup
   popup: {
-    ancho: 0.62,                // ancho de la tarjeta abierta como fracción del ancho de la pantalla
+    ancho: 0.80,                // ancho de la tarjeta abierta como fracción del ancho de la pantalla
     duracion: 0.8,              // segundos que tarda en salir de la cinta (y en volver)
     arruga: 0.7,                // cuánto se arruga la tela al salir y al volver (0 = sin arrugas)
     atenuar: 0.25,              // brillo del resto de la cinta mientras hay una abierta (1 = igual, 0 = apagada)
@@ -670,10 +676,15 @@ window.pasilloImagePlane = imagePlane;
       const dir = new THREE.Vector3(-Math.sin(yawI) * Math.cos(pitI), Math.sin(pitI), -Math.cos(yawI) * Math.cos(pitI));
       const t = Math.max(0.01, (ESCENA_SCROLL.zBase - C.z) / Math.max(0.05, -dir.z));
       const anchoVista = 2 * t * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
-      const w = anchoVista * C.anchoVista;                      // ancho de una tarjeta en unidades de escena
+      const R = C.responsivo;
+      const k = Math.min(R.maxEscala, Math.max(1, R.aspectoRef / camera.aspect));
+      const mov = cont.clientWidth <= R.corte ? R.movil : null;
+      const aV = (mov && mov.anchoVista != null) ? mov.anchoVista : C.anchoVista * k;
+      const dY = (mov && mov.desfaseY != null) ? mov.desfaseY : C.desfaseY;
+      const w = anchoVista * aV;
       grupo.position.set(ESCENA_SCROLL.xBase, ESCENA_SCROLL.yBase, ESCENA_SCROLL.zBase).addScaledVector(dir, t);
       grupo.rotation.set(0, yawI, 0);
-      grupo.translateX(C.desfaseX * w); grupo.translateY(C.desfaseY * w);
+      grupo.translateX(C.desfaseX * w); grupo.translateY(dY * w);
       grupo.scale.setScalar(w);                                 // dentro del grupo 1 unidad = 1 ancho de tarjeta
     }
 
