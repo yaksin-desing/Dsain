@@ -1426,16 +1426,47 @@ if (reticula && window.gsap) {
   /* =====================================================
      ANIMACIONES DE LA INTRO (definidas en ANIM.reticula.intro)
   ===================================================== */
+    /* ancho de la retícula en la sección 2 = ancho real del título + margen */
+  const TITULO_INTRO = {
+    selector: '#section_dos .title p:not(.ancla-linea)',
+    margen: 17            // px entre el texto y cada línea vertical
+  };
 
-  R.intro.forEach((paso, i) => agregarAnimacion({
+  function mitadTitulo() {
+    const el = document.querySelector(TITULO_INTRO.selector);
+    if (!el) return null;
 
-    nombre: 'an-0' + (i + 1),
-    duracion: paso.duracion,
-    delay: 0,
-    ease: paso.ease || R.ease,
-    objetivos: paso.objetivos
+    const rango = document.createRange();
+    rango.selectNodeContents(el);                    // mide el texto, no la caja del párrafo
 
-  }));
+    const w = rango.getBoundingClientRect().width;
+    if (!w) return null;
+
+    return (w / 2 + TITULO_INTRO.margen) / (estado.ancho || window.innerWidth);
+  }
+
+  R.intro.forEach((paso, i) => {
+
+    let objetivos = paso.objetivos;
+
+    if (i === R.intro.length - 1) {           // último movimiento: el que define el ancho final
+      const signo = (id) => Math.sign(paso.objetivos[id].desplazamiento) || 1;
+
+      objetivos = {
+        ...paso.objetivos,
+        v1: { ...paso.objetivos.v1, desplazamiento: () => signo('v1') * (mitadTitulo() ?? Math.abs(paso.objetivos.v1.desplazamiento)) },
+        v2: { ...paso.objetivos.v2, desplazamiento: () => signo('v2') * (mitadTitulo() ?? Math.abs(paso.objetivos.v2.desplazamiento)) }
+      };
+    }
+
+    agregarAnimacion({
+      nombre: 'an-0' + (i + 1),
+      duracion: paso.duracion,
+      delay: 0,
+      ease: paso.ease || R.ease,
+      objetivos
+    });
+  });
 
 
   /* =====================================================
@@ -1619,6 +1650,25 @@ if (reticula && window.gsap) {
     reticula.render();
   });
 
+    window.addEventListener('resize', () => {
+
+    if (!introFinal || tlReticula.isActive() || window.__reticulaAnimando) return;
+
+    const m = mitadTitulo();
+    if (!m) return;
+
+    introFinal.v1.desplazamiento = Math.sign(introFinal.v1.desplazamiento) * m;
+    introFinal.v2.desplazamiento = Math.sign(introFinal.v2.desplazamiento) * m;
+
+    // si estás viendo la sección 2, las líneas se ajustan en vivo
+    if (seccionActual === 1 && marcoActual === null) {
+      estado.lineas.v1.desplazamiento = introFinal.v1.desplazamiento;
+      estado.lineas.v2.desplazamiento = introFinal.v2.desplazamiento;
+      reticula.actualizarDimensiones();
+      reticula.render();
+    }
+  });
+
   /* utilidades para depurar desde la consola */
   window.__marco = {
     calcularMarco,
@@ -1778,8 +1828,8 @@ if (reticula && window.gsap) {
    ========================================================= */
 {
   const AJUSTE = {
-    separacionX: 0.8,   // distancia horizontal al punto (vw)
-    separacionY: 0.5,   // distancia vertical al punto (vw)
+    separacionX: 1.8,   // distancia horizontal al punto (vw)
+    separacionY: 1.5,   // distancia vertical al punto (vw)
   };
 
   const svg = document.querySelector('.reticula-svg');
