@@ -1429,7 +1429,7 @@ if (reticula && window.gsap) {
     /* ancho de la retícula en la sección 2 = ancho real del título + margen */
   const TITULO_INTRO = {
     selector: '#section_dos .title p:not(.ancla-linea)',
-    margen: 17            // px entre el texto y cada línea vertical
+    margen: 100            // px entre el texto y cada línea vertical
   };
 
   function mitadTitulo() {
@@ -1445,17 +1445,24 @@ if (reticula && window.gsap) {
     return (w / 2 + TITULO_INTRO.margen) / (estado.ancho || window.innerWidth);
   }
 
+  function margenActual() {
+    const lista = R.margenIntro || [];
+    return lista.find((m) => window.innerWidth <= m.hasta) || null;
+  }
+
   R.intro.forEach((paso, i) => {
 
     let objetivos = paso.objetivos;
 
-    if (i === R.intro.length - 1) {           // último movimiento: el que define el ancho final
-      const signo = (id) => Math.sign(paso.objetivos[id].desplazamiento) || 1;
+    if (i === R.intro.length - 1 && R.margenIntro) {     // último movimiento: define el tamaño final
+      const sg = (id) => Math.sign(paso.objetivos[id].desplazamiento) || 1;
+      const m = () => margenActual() || { v: Math.abs(paso.objetivos.v1.desplazamiento), h: Math.abs(paso.objetivos.h1.desplazamiento) };
 
       objetivos = {
-        ...paso.objetivos,
-        v1: { ...paso.objetivos.v1, desplazamiento: () => signo('v1') * (mitadTitulo() ?? Math.abs(paso.objetivos.v1.desplazamiento)) },
-        v2: { ...paso.objetivos.v2, desplazamiento: () => signo('v2') * (mitadTitulo() ?? Math.abs(paso.objetivos.v2.desplazamiento)) }
+        v1: { ...paso.objetivos.v1, desplazamiento: () => sg('v1') * m().v },
+        v2: { ...paso.objetivos.v2, desplazamiento: () => sg('v2') * m().v },
+        h1: { ...paso.objetivos.h1, desplazamiento: () => sg('h1') * m().h },
+        h2: { ...paso.objetivos.h2, desplazamiento: () => sg('h2') * m().h }
       };
     }
 
@@ -1639,17 +1646,23 @@ if (reticula && window.gsap) {
   /* si cambia el tamaño de la ventana con un marco activo, lo recalcula */
   window.addEventListener('resize', () => {
 
-    if (marcoActual === null || (tlSec && tlSec.isActive())) return;
+    const m = margenActual();
 
-    reticula.actualizarDimensiones();
+    if (!introFinal || !m || tlReticula.isActive() || window.__reticulaAnimando) return;
 
-    const marco = calcularMarco(marcoActual);
-    if (!marco) return;
+    const sg = (id) => Math.sign(introFinal[id].desplazamiento) || 1;
 
-    Object.entries(marco).forEach(([id, o]) => Object.assign(estado.lineas[id], o));
-    reticula.render();
+    introFinal.v1.desplazamiento = sg('v1') * m.v;
+    introFinal.v2.desplazamiento = sg('v2') * m.v;
+    introFinal.h1.desplazamiento = sg('h1') * m.h;
+    introFinal.h2.desplazamiento = sg('h2') * m.h;
+
+    if (seccionActual === 1 && marcoActual === null) {
+      Object.keys(introFinal).forEach((id) => { estado.lineas[id].desplazamiento = introFinal[id].desplazamiento; });
+      reticula.actualizarDimensiones();
+      reticula.render();
+    }
   });
-
     window.addEventListener('resize', () => {
 
     if (!introFinal || tlReticula.isActive() || window.__reticulaAnimando) return;
