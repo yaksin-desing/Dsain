@@ -147,7 +147,7 @@ const DEF = {
     },
 
     cantidad: { escritorio: 96, movil: 54 },
-    escala: 1,
+    escala: { escritorio: 1, movil: 0.6 },
     y: 0,
     probCristal: 0.55,      // proporción de esferas de cristal; el resto son de plástico (1 = todas de cristal)
     colores: ['#ffffff', '#f4f7ff', '#dfe9ff', '#bcd2ff', '#8fb3ff', '#5b8cff', '#2f63ff', '#1a44d6', '#0d2a99'],
@@ -1207,6 +1207,12 @@ function iniciar(cont) {
     const vh = 2 * Math.tan(THREE.MathUtils.degToRad(19)) * 11;
     return { vh, vw: vh * W / H, s: H / vh };
   }
+    /* factor de tamaño de las esferas según el dispositivo (mismo criterio que el embudo: vertical = móvil) */
+  function escalaEsferas() {
+    const e = C.nube.escala;
+    if (typeof e === 'number') return e;
+    return W < H ? e.movil : e.escritorio;
+  }
 
   function crearNube() {
 
@@ -1258,7 +1264,7 @@ function iniciar(cont) {
       if (q < 0.3) r = 0.27 + Math.random() * 0.12;
       else if (q < 0.8) r = 0.42 + Math.random() * 0.18;
       else r = 0.66 + Math.random() * 0.21;
-      radios.push(r * N.escala);
+            radios.push(r * escalaEsferas());
     }
 
     radios.sort((a, b) => a - b);
@@ -1844,7 +1850,7 @@ function iniciar(cont) {
       const k = clamp01((c.t - (M.vida - M.desvanecer)) / M.desvanecer);
       const fin = 1 - k * k * (3 - 2 * k);
 
-      c.obj.scale.setScalar(Math.max(1e-4, M.diametro * U * crece * fin));
+      c.obj.scale.setScalar(Math.max(1e-4,       M.diametro * escalaEsferas() * U * crece * fin));
 
       if (c.t >= M.vida) quitarMoneda(i);
     }
@@ -1962,7 +1968,7 @@ function iniciar(cont) {
     /* tamaño: las grandes se encogen para caber en el cuello */
     for (const o of oct) {
 
-      const rObj = flujo.on ? Math.min(o.r0, F.radioMax) : o.r0;
+            const rObj = flujo.on ? Math.min(o.r0, F.radioMax * escalaEsferas()) : o.r0;
 
       if (o.r !== rObj) {
         o.r += (rObj - o.r) * Math.min(1, dt * 3);
