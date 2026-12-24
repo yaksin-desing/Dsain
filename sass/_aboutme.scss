@@ -24,6 +24,219 @@ $z-load: 5;
 $colorp: #0004ee;
 $fondoboto: #eff3ff;
 
+// ---------- Footer en vertical (móvil/tablet), reutilizado en los 3 media queries ----------
+@mixin footer-vertical($titulo, $texto, $pie, $padding-top-titulo: 7vh) {
+  width: 100%;
+  height: 100dvh;
+  display: flex;
+  justify-content: start;
+  align-items: start;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+
+  .cont_footer {
+    z-index: 1;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 3.7vw;
+
+    .contenedor_uno {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 80%;
+      justify-content: center;
+
+      .conten_uno {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        align-items: center;
+
+        h2 {
+          width: 100%;
+          padding-top: $padding-top-titulo;
+          padding-bottom: 4vh;
+          font-family: "Regular";
+          font-size: $titulo;
+          font-stretch: normal;
+          font-style: normal;
+          line-height: 1;
+          letter-spacing: 0.25px;
+          text-align: center;
+          color: white;
+        }
+
+        .boton_contact {
+          width: min-content;
+          display: flex;
+          flex-direction: row;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          padding: 10px 20px 10px 20px;
+          background-color: $fondoboto;
+          border-radius: 30px;
+          font-family: "Medium";
+          font-size: 12px;
+          font-weight: 500;
+          font-stretch: normal;
+          font-style: normal;
+          line-height: normal;
+          letter-spacing: normal;
+          text-align: center;
+          color: $colorp;
+          white-space: nowrap;
+          cursor: pointer;
+          transition: all 0.3s ease;
+
+          &:hover {
+            background-color: #f8faff;
+            transform: scale(1.05);
+            gap: 20px;
+          }
+
+          .texto_boton {
+            text-decoration: none;
+            color: $colorp;
+          }
+
+          img {
+            width: 17px;
+          }
+        }
+      }
+
+      .conten_dos {
+        width: 100%;
+        display: flex;
+        flex-direction: row-reverse;
+        gap: 2.5vw;
+        margin-top: 7vh;
+
+        .listmenu {
+          list-style: none;
+          display: flex;
+          flex-direction: column;
+          width: 50%;
+
+          p {
+            text-decoration: none;
+            font-family: "Medium";
+            color: #ffffff75;
+            font-size: $texto;
+            margin: 0px 7px;
+            display: flex;
+          }
+
+          li {
+            margin: 7px 7px;
+
+            a {
+              display: inline-block;
+              text-decoration: none;
+              font-size: $texto;
+              font-family: "Regular";
+              color: white;
+              transition: transform 0.1s ease;
+
+              &:hover {
+                font-family: "Medium";
+                transform: scale(1.1);
+                color: #e2dfff;
+              }
+            }
+          }
+        }
+
+        .social {
+          list-style: none;
+          display: flex;
+          flex-direction: column;
+          width: 50%;
+
+          p {
+            text-decoration: none;
+            opacity: 100%;
+            font-family: "Medium";
+            color: #ffffff75;
+            font-size: $texto;
+            margin: 0px 7px;
+            display: flex;
+          }
+
+          .list_social {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            width: 100%;
+
+            li {
+              margin: 7px 7px;
+
+              a {
+                display: inline-block;
+                text-decoration: none;
+                opacity: 100%;
+                font-family: "Regular";
+                color: #ffffff;
+                font-size: $texto;
+                transition: transform 0.1s ease;
+
+                &:hover {
+                  font-family: "Medium";
+                  transform: scale(1.1);
+                  color: #e2dfff;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    .contenedor_dos {
+      display: flex;
+      flex-direction: row;
+      width: 100%;
+      padding-top: 5vh;
+
+      .izquierdo {
+        text-align: left;
+        width: 50%;
+        font-size: $pie;
+        font-family: "Regular";
+        color: white;
+        margin: 7px 7px;
+      }
+
+      .derecho {
+        text-align: right;
+        width: 50%;
+        font-size: $pie;
+        font-family: "Regular";
+        color: white;
+        margin: 7px 7px;
+      }
+    }
+  }
+
+  canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100% !important;
+    height: 100% !important;
+    background: transparent !important;
+    pointer-events: none;
+  }
+}
+
 // ---------- Scroll por secciones (lo mueve js/proyectos/scroll-about.js) ----------
 // El scroll nativo se desactiva: el overflow del body se propaga al viewport.
 body.abautmepage {
@@ -682,6 +895,7 @@ body.nav-fondo .barra_nav {
     height: 100vh;
     overflow: hidden; // solo se mueve por código (scrollIntoView)
     background: #fff;
+
     > section {
       position: relative;
       width: 100vw;
@@ -757,7 +971,7 @@ body.nav-fondo .barra_nav {
 
       p {
         display: block;
-        margin: 0 ;
+        margin: 0;
         font-family: "bold";
         font-size: 3vw;
         text-align: center;
@@ -770,7 +984,8 @@ body.nav-fondo .barra_nav {
         top: 0;
         left: auto; // antes: 0. Ahora el anclaje es por el borde derecho
         right: 0; // el JS lo reemplaza en cada fotograma
-        width: 270px; /* ancho del párrafo */
+        width: 270px;
+        /* ancho del párrafo */
         margin: 0;
         transform: none; // ya no se usa rotate/translate
         -webkit-font-smoothing: antialiased;
@@ -972,7 +1187,8 @@ body.nav-fondo .barra_nav {
     .contenido-texto {
       position: relative;
       display: flex;
-      justify-content: center; /* Centra horizontalmente */
+      justify-content: center;
+      /* Centra horizontalmente */
       align-items: center;
       flex-direction: column; // apila los dos párrafos
       justify-content: space-between; // uno arriba, otro abajo
@@ -1063,7 +1279,8 @@ body.nav-fondo .barra_nav {
     .contenido-texto {
       position: relative;
       display: flex;
-      justify-content: center; /* Centra horizontalmente */
+      justify-content: center;
+      /* Centra horizontalmente */
       align-items: center;
       flex-direction: column; // apila los dos párrafos
       justify-content: space-between; // uno arriba, otro abajo
@@ -1187,6 +1404,7 @@ body.nav-fondo .barra_nav {
     from {
       transform: translateX(0);
     }
+
     to {
       transform: translateX(-50%);
     }
@@ -1198,12 +1416,14 @@ body.nav-fondo .barra_nav {
     width: 100%;
     height: 100%;
   }
+
   .seccion_fondo .escena-cristal {
     position: fixed;
     inset: 0;
     z-index: 50;
     pointer-events: none;
     transition: opacity 0.5s ease;
+
     canvas {
       display: block;
       width: 100%;
@@ -1212,6 +1432,7 @@ body.nav-fondo .barra_nav {
   }
 
   #section_once {
+    z-index: 60;
     width: 100%;
     height: 100dvh;
     display: flex;
@@ -1222,6 +1443,7 @@ body.nav-fondo .barra_nav {
     overflow: hidden;
 
     canvas {
+      
       position: absolute;
       top: 0;
       left: 0;
@@ -1235,13 +1457,14 @@ body.nav-fondo .barra_nav {
       display: flex;
       flex-direction: column;
       width: 100%;
-      padding: 3.7vw;
+      padding: 5vw 2vw;
 
       .contenedor_uno {
         display: flex;
         flex-direction: row;
         width: 100%;
         height: 50vh;
+
         .conten_uno {
           display: flex;
           flex-direction: column;
@@ -1329,6 +1552,7 @@ body.nav-fondo .barra_nav {
                 font-family: "Medium";
                 color: white;
                 transition: transform 0.1s ease;
+
                 &:hover {
                   font-family: "Medium";
                   transform: scale(1.1);
@@ -1412,6 +1636,7 @@ body.nav-fondo .barra_nav {
   .cursorp {
     display: none;
   }
+
   .abautmepage {
     .seccionuno {
       .barra_nav {
@@ -2049,6 +2274,50 @@ body.nav-fondo .barra_nav {
       }
     }
 
+    #section_diez {
+    .contenido-texto {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      /* Centra horizontalmente */
+      align-items: center;
+      flex-direction: column; // apila los dos párrafos
+      justify-content: space-between; // uno arriba, otro abajo
+      width: 100%;
+      height: 100%;
+      padding: 12vh 2vw 5vh 2vw;
+      box-sizing: border-box;
+      z-index: 999;
+      pointer-events: none; // no bloquea la interacción con la nube 3D
+       border: solid 1px black;      // solo para depurar
+
+      p {
+        margin: 0;
+        color: $colorp;
+        position: relative;
+        z-index: 100;
+        font-family: "light";
+      }
+
+      strong {
+        font-family: "bold"; // en tu imagen "UNE" y "PUNTO" se ven más gruesos
+        font-weight: normal;
+      }
+
+      .parr-superior {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 80%;
+        font-size: 4vw;
+        line-height: 1.25;
+        letter-spacing: 0.04em;
+        text-align: center;
+      }
+    }
+  }
+
     #section_oncee {
       .contenido-texto {
         position: relative;
@@ -2057,7 +2326,7 @@ body.nav-fondo .barra_nav {
         justify-content: space-between; // uno arriba, otro abajo
         width: 100%;
         height: 100%;
-        padding: 12vh 3vw 5vh 3vw;
+        padding: 12vh 3.5vw 5vh 3.5vw;
         box-sizing: border-box;
         z-index: 999;
         pointer-events: none; // no bloquea la interacción con la nube 3D
@@ -2077,31 +2346,33 @@ body.nav-fondo .barra_nav {
         }
 
         .parr-superior {
-          align-self: flex-start; // arriba a la izquierda
+          align-self: center; // arriba a la izquierda
           width: 100%; // fuerza el salto en 4 líneas
           font-size: 5vw;
-          line-height: 1.25;
+          line-height: 1.4;
           letter-spacing: 0.04em;
-          text-align: left;
+          text-align: center;
           text-transform: uppercase; // todo en mayúsculas como en la imagen
         }
 
         .parr-inferior {
-          align-self: flex-end; // abajo a la derecha
+          align-self: center; // abajo a la derecha
           width: 100%; // bloque angosto
-          font-size: 3.5vw;
+          font-size: 3vw;
           line-height: 1.25;
           letter-spacing: 0.06em;
-          text-align: right; // el bloque va a la derecha, pero el texto alineado a la izquierda
+          text-align: center; // el bloque va a la derecha, pero el texto alineado a la izquierda
         }
       }
     }
+
 
     #section_doce {
       .contenido-texto {
         position: relative;
         display: flex;
-        justify-content: center; /* Centra horizontalmente */
+        justify-content: center;
+        /* Centra horizontalmente */
         align-items: center;
         flex-direction: column; // apila los dos párrafos
         justify-content: space-between; // uno arriba, otro abajo
@@ -2118,7 +2389,7 @@ body.nav-fondo .barra_nav {
           color: $colorp;
           position: relative;
           z-index: 100;
-          font-family: "medium";
+          font-family: "light";
         }
 
         strong {
@@ -2141,219 +2412,10 @@ body.nav-fondo .barra_nav {
       }
     }
 
-          #section_once {
-        width: 100%;
-        height: 100dvh;
-        display: flex;
-        justify-content: start;
-        align-items: start;
-        flex-direction: column;
-        position: relative;
-        overflow: hidden;
-
-        .cont_footer {
-          z-index: 1;
-          background: transparent;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          width: 100%;
-          height: 100%;
-          padding: 3.7vw;
-
-          .contenedor_uno {
-            display: flex;
-            flex-direction: column;
-            width: 100%;
-            height: 80%;
-            justify-content: center;
-            .conten_uno {
-              display: flex;
-              flex-direction: column;
-              width: 100%;
-              align-items: center;
-
-              h2 {
-                width: 100%;
-                padding-top: 7vh;
-                padding-bottom: 4vh;
-                font-family: "Regular";
-                font-size: 7vw;
-                font-stretch: normal;
-                font-style: normal;
-                line-height: 1;
-                letter-spacing: 0.25px;
-                text-align: center;
-                color: white;
-              }
-
-              .boton_contact {
-                width: min-content;
-                display: flex;
-                flex-direction: row;
-                align-items: center;
-                justify-content: center;
-                gap: 10px;
-                padding: 10px 20px 10px 20px;
-                background-color: $fondoboto;
-                border-radius: 30px;
-                font-family: "Medium";
-                font-size: 12px;
-                font-weight: 500;
-                font-stretch: normal;
-                font-style: normal;
-                line-height: normal;
-                letter-spacing: normal;
-                text-align: center;
-                color: $colorp;
-                white-space: nowrap;
-                cursor: pointer;
-                transition: all 0.3s ease;
-
-                &:hover {
-                  background-color: #f8faff;
-                  transform: scale(1.05);
-                  gap: 20px;
-                }
-
-                .texto_boton {
-                  text-decoration: none;
-                  color: $colorp;
-                }
-
-                img {
-                  width: 17px;
-                }
-              }
-            }
-
-            .conten_dos {
-              width: 100%;
-              display: flex;
-              flex-direction: row-reverse;
-              gap: 2.5vw;
-              margin-top: 7vh;
-
-
-              .listmenu {
-                list-style: none;
-                display: flex;
-                flex-direction: column;
-                width: 50%;
-
-                p {
-                  text-decoration: none;
-                  font-size: 18px;
-                  font-family: "Medium";
-                  color: #ffffff75;
-                  font-size: 3vw;
-                  margin: 0px 7px;
-                  display: flex;
-                }
-
-                li {
-                  margin: 7px 7px;
-
-                  a {
-                    display: inline-block; // <- esto es lo que falta
-                    text-decoration: none;
-                    font-size: 3vw;
-                    font-family: "Regular";
-                    color: white;
-                    transition: transform 0.1s ease;
-                    &:hover {
-                      font-family: "Medium";
-                      transform: scale(1.1);
-                      color: #e2dfff;
-                    }
-                  }
-                }
-              }
-
-              .social {
-                list-style: none;
-                display: flex;
-                flex-direction: column;
-                width: 50%;
-
-                p {
-                  text-decoration: none;
-                  opacity: 100%;
-                  font-family: "Medium";
-                  color: #ffffff75;
-                  font-size: 3vw;
-                  margin: 0px 7px;
-                  display: flex;
-                }
-
-                .list_social {
-                  display: flex;
-                  flex-direction: column;
-                  justify-content: space-between;
-                  width: 100%;
-
-                  li {
-                    margin: 7px 7px;
-
-                    a {
-                      display: inline-block; // <- esto es lo que falta
-                      text-decoration: none;
-                      opacity: 100%;
-                      font-family: "Regular";
-                      color: #ffffff;
-                      font-size: 3vw;
-                      transition: transform 0.1s ease;
-
-                      &:hover {
-                        font-family: "Medium";
-                        transform: scale(1.1);
-                        color: #e2dfff;
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-
-          .contenedor_dos {
-            display: flex;
-            flex-direction: row;
-            width: 100%;
-            padding-top: 5vh;
-
-            .izquierdo {
-              text-align: left;
-              width: 50%;
-              font-size: 2vw;
-              font-family: "Regular";
-              color: white;
-              margin: 7px 7px;
-            }
-
-            .derecho {
-              text-align: right;
-              width: 50%;
-              font-size: 2vw;
-              font-family: "Regular";
-              color: white;
-              margin: 7px 7px;
-            }
-          }
-        }
-
-        canvas {
-          position: absolute;
-          top: 0;
-          left: 0;
-          width: 100% !important;
-          height: 100% !important;
-          background: transparent !important;
-          /* 👈 fuerza transparencia */
-          pointer-events: none;
-          /* opcional: para que el mouse pase */
-        }
-      }
+    // ---------- Footer ----------
+    #section_once {
+      @include footer-vertical(7vw, 3vw, 2vw);
+    }
   }
 }
 
@@ -2647,6 +2709,11 @@ body.nav-fondo .barra_nav {
           display: none;
         }
       }
+    }
+
+    // ---------- Footer ----------
+    #section_once {
+      @include footer-vertical(6vw, 2.4vw, 1.8vw);
     }
   }
 }
@@ -3161,6 +3228,11 @@ body.nav-fondo .barra_nav {
           display: none;
         }
       }
+    }
+
+    // ---------- Footer ----------
+    #section_once {
+      @include footer-vertical(5vw, 2vw, 1.6vw, 4vh);
     }
   }
 }

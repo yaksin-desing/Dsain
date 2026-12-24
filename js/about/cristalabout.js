@@ -146,8 +146,8 @@ const DEF = {
       altura: 0.44          // posición vertical del foco de luz (0 = arriba, 1 = abajo)
     },
 
-    cantidad: { escritorio: 96, movil: 54 },
-    escala: { escritorio: 1, movil: 0.6 },
+    cantidad: { escritorio: 90, movil: 50 },
+    escala: { escritorio: 1, movil: 0.5 },
     y: 0,
     probCristal: 0.55,      // proporción de esferas de cristal; el resto son de plástico (1 = todas de cristal)
     colores: ['#ffffff', '#f4f7ff', '#dfe9ff', '#bcd2ff', '#8fb3ff', '#5b8cff', '#2f63ff', '#1a44d6', '#0d2a99'],
@@ -231,10 +231,42 @@ const DEF = {
     /* sección 11: la cámara baja por el tubo y las esferas pasan una tras otra */
     flujo: {
       activo: true,
-      camara: 2.2,            // segundos que tarda la cámara en bajar (y en volver a subir)
-      mitad: 0.6,             // punto del tubo al que baja la cámara (0 = cuello, 1 = salida)
-      zoom: 1.6,              // 1 = misma distancia; más = la cámara se aleja y se ve más tubo
-      zoomSalida: 1.25,       // sección 12: distancia de la cámara cuando la salida queda en el centro
+      mitad: 0.6,             // sección 11: punto del tubo al que apunta la cámara (0 = cuello, 1 = salida)
+
+      /* CÁMARA POR SECCIÓN Y POR RANGO DE PANTALLA (los mismos cortes que los @media de _aboutme.scss):
+           escritorio  → más de 1024px
+           tablet      → 769px a 1024px
+           movil       → 481px a 768px
+           movilChico  → hasta 480px
+         En cada rango, para cada sección (10, 11, 12):
+           x, y      → desplazamiento de la cámara, en fracción del alto de pantalla (y positivo = sube la cámara, el contenido baja)
+                       se suma al punto de anclaje: s10 = vista base · s11 = mitad del tubo · s12 = salida del tubo
+           z         → distancia: 1 = la base · menos = más cerca · más = más lejos
+           delay     → segundos de espera antes de que la cámara empiece a moverse HACIA esa sección
+           velocidad → 1 = 2.2 s por tramo · 2 = el doble de rápido · 0.5 = el doble de lento
+         Lo que no escribas en un rango se toma de 'escritorio'. */
+      camara: {
+        escritorio: {
+          seccion10: { x: 0, y: 0, z: 1,    delay: 0, velocidad: 1 },
+          seccion11: { x: 0, y: 0, z: 1.6,  delay: 0, velocidad: 1 },
+          seccion12: { x: 0, y: 0, z: 1.25, delay: 0, velocidad: 1 }
+        },
+        tablet: {                       // valores de partida: sin probar en pantalla real
+          seccion10: { x: 0, y: 0, z: 1,    delay: 0, velocidad: 1 },
+          seccion11: { x: 0, y: 0, z: 1.3,  delay: 0, velocidad: 1 },
+          seccion12: { x: 0, y: 0, z: 1.05, delay: 0, velocidad: 1 }
+        },
+        movil: {
+          seccion10: { x: 0, y: 0, z: 1,    delay: 0, velocidad: 1 },
+          seccion11: { x: 0, y: 0, z: 0.99, delay: 0, velocidad: 1 },
+          seccion12: { x: 0, y: 0, z: 0.78, delay: 0, velocidad: 1 }
+        },
+        movilChico: {
+          seccion10: { x: 0, y: 0, z: 1,    delay: 0, velocidad: 1 },
+          seccion11: { x: 0, y: 0.2, z: 0.70, delay: 0, velocidad: 1 },
+          seccion12: { x: 0, y: 0, z: 0.78, delay: 0, velocidad: 1 }
+        }
+      },
       intervalo: 0.7,         // segundos entre una esfera y la siguiente
       velTubo: 0.1,           // tope de velocidad dentro del tubo (por paso de 60 Hz)
       radioMax: 0.7,          // las esferas más grandes se encogen a este radio para caber en el cuello
@@ -256,11 +288,11 @@ const DEF = {
       negrita: true,           // true = letras más gruesas
       punto: 0.4,               // tamaño del LED (0.5 = se tocan entre sí)
       direccion: 'left',        // 'left' = de derecha a izquierda · 'right' = de izquierda a derecha
-      mensajes: {
-        es: ['SINTETIZANDO DATOS', 'DISEÑO UX/UI', 'BIENVENIDO'],
-        en: ['SYNTHESIZING DATA', 'UX/UI DESIGN', 'WELCOME'],
-        fr: ['SYNTHÈSE DES DONNÉES', 'DESIGN UX/UI', 'BIENVENUE']
-      }
+mensajes: {
+  es: ['ENTREVISTAS + MÉTRICAS', 'DATOS > INSIGHTS', 'INSIGHTS > DISEÑO', 'UX/UI CON SENTIDO'],
+  en: ['INTERVIEWS + METRICS', 'DATA > INSIGHTS', 'INSIGHTS > DESIGN', 'MEANINGFUL UX/UI'],
+  fr: ['ENTRETIENS + MÉTRIQUES', 'DONNÉES > INSIGHTS', 'INSIGHTS > DESIGN', 'UX/UI AVEC SENS']
+}
     },
 
     /* monedas: cada esfera que llega al final del tubo se convierte en una moneda */
@@ -747,7 +779,7 @@ function iniciar(cont) {
 
   /* sección 10: embudo y caída por gravedad */
   let emb = null;           // { grupo, col, zMin, zMax }
-  const flujo = { on: false, fase: 0, p: 0, t: 0 };   // fase 1 = sección 11, fase 2 = sección 12; p = progreso de la cámara (0..2)
+  const flujo = { on: false, fase: 0, p: 0, t: 0, espera: 0, metaPrev: 0 };   // fase 1 = sección 11, fase 2 = sección 12; p = progreso de la cámara (0..2)
   let salida = null;        // centro de la cámara de salida del modelo, en unidades del modelo { x, y }
   let caida = null;         // { g: gravedad activa, bajando, fy, desde, t, dur }
   let glb = null;           // escena del modelo de Blender, ya cargada
@@ -2006,17 +2038,42 @@ function iniciar(cont) {
   }
 
   /* progreso de la cámara (0 = sección 10, 1 = mitad del tubo, 2 = salida en el centro) y su objetivo (px) */
+  /* rango de pantalla activo: mismos cortes que los @media de _aboutme.scss */
+  function rangoPantalla() {
+    const w = window.innerWidth;
+    return w <= 480 ? 'movilChico' : w <= 768 ? 'movil' : w <= 1024 ? 'tablet' : 'escritorio';
+  }
+
+  /* valores de cámara de una sección (n = 10, 11, 12) para el rango de pantalla actual */
+  function camaraSeccion(n) {
+    const K = C.nube.flujo.camara;
+    const clave = 'seccion' + n;
+    const base = (K.escritorio && K.escritorio[clave]) || {};
+    const rango = (K[rangoPantalla()] && K[rangoPantalla()][clave]) || {};
+    return Object.assign({ x: 0, y: 0, z: 1, delay: 0, velocidad: 1 }, base, rango);
+  }
+
   function flujoCamara(dt) {
 
     const F = C.nube.flujo;
     const meta = flujo.fase;
+    const dest = camaraSeccion(10 + meta);
 
-    if (flujo.p !== meta) {
-      const paso = dt / Math.max(0.1, F.camara);
+    /* al cambiar de sección, espera el 'delay' de la sección de destino */
+    if (flujo.metaPrev !== meta) {
+      flujo.metaPrev = meta;
+      flujo.espera = dest.delay || 0;
+    }
+
+    if (flujo.espera > 0) flujo.espera -= dt;
+
+    else if (flujo.p !== meta) {
+      const paso = dt * Math.max(0.05, dest.velocidad) / 2.2;
       flujo.p = flujo.p < meta ? Math.min(meta, flujo.p + paso) : Math.max(meta, flujo.p - paso);
     }
 
-    if (flujo.p <= 0 || !emb || !caida) return null;
+    if (!emb || !caida) return null;
+    if (flujo.p <= 0 && !caida.g) return null;
 
     const suave = (t) => t * t * (3 - 2 * t);
     const e1 = suave(Math.min(1, flujo.p));
@@ -2034,10 +2091,15 @@ function iniciar(cont) {
     const U = cajaNube().s;
     const fy = caida.fy;
 
+    const c10 = camaraSeccion(10), c11 = camaraSeccion(11), c12 = camaraSeccion(12);
+
+    /* mezcla de las tres secciones: 10 → 11 con e1, 11 → 12 con e2 */
+    const mez = (k) => c10[k] + (c11[k] - c10[k]) * e1 + (c12[k] - c11[k]) * e2;
+
     return {
-      x: (pt.x * e1 * (1 - e2) + fin.x * e2) * U,
-      y: ((fy + pt.y) * e1 * (1 - e2) + (fy + fin.y) * e2) * U,
-      z: 1 + (F.zoom - 1) * e1 + (F.zoomSalida - F.zoom) * e2
+      x: (pt.x * e1 * (1 - e2) + fin.x * e2) * U + mez('x') * H,
+      y: ((fy + pt.y) * e1 * (1 - e2) + (fy + fin.y) * e2) * U + mez('y') * H,
+      z: mez('z')
     };
   }
 
@@ -2696,7 +2758,7 @@ function iniciar(cont) {
     }
 
     /* sección 11: la cámara baja hasta la mitad del tubo */
-    const cf = (flujo.on || flujo.p > 0) ? flujoCamara(dt) : null;
+    const cf = (flujo.on || flujo.p > 0 || (caida && caida.g)) ? flujoCamara(dt) : null;
 
     if (cf) {
       camera.position.set(camX + cf.x, camY + cf.y, D * cf.z);
