@@ -1426,44 +1426,42 @@ if (reticula && window.gsap) {
   /* =====================================================
      ANIMACIONES DE LA INTRO (definidas en ANIM.reticula.intro)
   ===================================================== */
-    /* ancho de la retícula en la sección 2 = ancho real del título + margen */
-  const TITULO_INTRO = {
-    selector: '#section_dos .title p:not(.ancla-linea)',
-    margen: 100            // px entre el texto y cada línea vertical
-  };
-
-  function mitadTitulo() {
-    const el = document.querySelector(TITULO_INTRO.selector);
-    if (!el) return null;
+  function calcularIntro() {
+    const el = document.querySelector('#section_dos .title p:not(.ancla-linea)');
+    const m = (R.margenIntro || []).find((c) => window.innerWidth <= c.hasta);
+    if (!el || !m) return null;
 
     const rango = document.createRange();
-    rango.selectNodeContents(el);                    // mide el texto, no la caja del párrafo
+    rango.selectNodeContents(el);              // mide el texto, no la caja
 
-    const w = rango.getBoundingClientRect().width;
-    if (!w) return null;
+    const r = rango.getBoundingClientRect();
+    if (!r.width) return null;
 
-    return (w / 2 + TITULO_INTRO.margen) / (estado.ancho || window.innerWidth);
-  }
+    const base = el.closest('section').getBoundingClientRect();
+    const W = estado.ancho || window.innerWidth;
+    const H = estado.alto || window.innerHeight;
 
-  function margenActual() {
-    const lista = R.margenIntro || [];
-    return lista.find((m) => window.innerWidth <= m.hasta) || null;
+    // al final de la intro: v1 = derecha, v2 = izquierda, h1 = arriba, h2 = abajo
+    return {
+      v1: (W / 2 - (r.right - base.left + m.x)) / W,
+      v2: (W / 2 - (r.left - base.left - m.x)) / W,
+      h1: (r.top - base.top - m.y - H / 2) / H,
+      h2: (r.bottom - base.top + m.y - H / 2) / H
+    };
   }
 
   R.intro.forEach((paso, i) => {
 
     let objetivos = paso.objetivos;
 
-    if (i === R.intro.length - 1 && R.margenIntro) {     // último movimiento: define el tamaño final
-      const sg = (id) => Math.sign(paso.objetivos[id].desplazamiento) || 1;
-      const m = () => margenActual() || { v: Math.abs(paso.objetivos.v1.desplazamiento), h: Math.abs(paso.objetivos.h1.desplazamiento) };
-
-      objetivos = {
-        v1: { ...paso.objetivos.v1, desplazamiento: () => sg('v1') * m().v },
-        v2: { ...paso.objetivos.v2, desplazamiento: () => sg('v2') * m().v },
-        h1: { ...paso.objetivos.h1, desplazamiento: () => sg('h1') * m().h },
-        h2: { ...paso.objetivos.h2, desplazamiento: () => sg('h2') * m().h }
-      };
+    if (i === R.intro.length - 1) {
+      objetivos = {};
+      Object.entries(paso.objetivos).forEach(([id, o]) => {
+        objetivos[id] = {
+          angulo: o.angulo,
+          desplazamiento: () => calcularIntro()?.[id] ?? o.desplazamiento
+        };
+      });
     }
 
     agregarAnimacion({
@@ -1643,43 +1641,21 @@ if (reticula && window.gsap) {
     fase(tl, introFinal, { duracion: R.volver.apertura, ease: R.ease }, R.volver.hueco);
   }
 
-  /* si cambia el tamaño de la ventana con un marco activo, lo recalcula */
   window.addEventListener('resize', () => {
-
-    const m = margenActual();
-
-    if (!introFinal || !m || tlReticula.isActive() || window.__reticulaAnimando) return;
-
-    const sg = (id) => Math.sign(introFinal[id].desplazamiento) || 1;
-
-    introFinal.v1.desplazamiento = sg('v1') * m.v;
-    introFinal.v2.desplazamiento = sg('v2') * m.v;
-    introFinal.h1.desplazamiento = sg('h1') * m.h;
-    introFinal.h2.desplazamiento = sg('h2') * m.h;
-
-    if (seccionActual === 1 && marcoActual === null) {
-      Object.keys(introFinal).forEach((id) => { estado.lineas[id].desplazamiento = introFinal[id].desplazamiento; });
-      reticula.actualizarDimensiones();
-      reticula.render();
-    }
-  });
-    window.addEventListener('resize', () => {
 
     if (!introFinal || tlReticula.isActive() || window.__reticulaAnimando) return;
 
-    const m = mitadTitulo();
-    if (!m) return;
+    reticula.actualizarDimensiones();
 
-    introFinal.v1.desplazamiento = Math.sign(introFinal.v1.desplazamiento) * m;
-    introFinal.v2.desplazamiento = Math.sign(introFinal.v2.desplazamiento) * m;
+    const nuevo = calcularIntro();
+    if (!nuevo) return;
 
-    // si estás viendo la sección 2, las líneas se ajustan en vivo
-    if (seccionActual === 1 && marcoActual === null) {
-      estado.lineas.v1.desplazamiento = introFinal.v1.desplazamiento;
-      estado.lineas.v2.desplazamiento = introFinal.v2.desplazamiento;
-      reticula.actualizarDimensiones();
-      reticula.render();
-    }
+    Object.entries(nuevo).forEach(([id, d]) => {
+      introFinal[id].desplazamiento = d;
+      if (seccionActual === 1 && marcoActual === null) estado.lineas[id].desplazamiento = d;
+    });
+
+    reticula.render();
   });
 
   /* utilidades para depurar desde la consola */

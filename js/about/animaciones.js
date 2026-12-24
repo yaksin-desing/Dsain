@@ -93,11 +93,13 @@
          v = fracción del ANCHO a cada lado del centro (líneas verticales)
          h = fracción del ALTO a cada lado del centro (líneas horizontales)
          se usa el primer corte cuyo `hasta` es mayor o igual al ancho de la ventana */
+      /* px entre el título de la sección 2 y las líneas
+         x = a los lados · y = arriba y abajo */
       margenIntro: [
-        { hasta: 480,      v: 0.46, h: 0.30 },   // móvil pequeño
-        { hasta: 768,      v: 0.42, h: 0.29 },   // móvil grande / tablet vertical
-        { hasta: 1024,     v: 0.36, h: 0.28 },   // tablet
-        { hasta: Infinity, v: 0.30, h: 0.27 }    // escritorio (tus valores actuales)
+        { hasta: 480,      x: 30,  y: 40 },
+        { hasta: 768,      x: 30,  y: 40 },
+        { hasta: 1024,     x: 60,  y: 60 },
+        { hasta: Infinity, x: 100, y: 80 }
       ],
 
       /* marco alrededor de una caja (secciones 3 y 4) */

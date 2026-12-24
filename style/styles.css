@@ -1787,10 +1787,11 @@ body.nav-fondo .barra_nav .cont_menu .contd_menu .cont_boton_menu:hover {
     display: none;
   }
   .abautmepage .secciondos .title {
-    padding: 0 10vw;
+    padding: 0 5vw;
+    margin-top: 3vh;
   }
   .abautmepage .secciondos .title p {
-    font-size: 6vw;
+    font-size: 5.7vw;
     line-height: 1.15;
   }
   .abautmepage .secciondos .title .ancla-linea {
