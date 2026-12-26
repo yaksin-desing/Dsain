@@ -1508,6 +1508,17 @@ if (reticula && window.gsap) {
     h2: { angulo: 90, desplazamiento: -0.05 }
   };
 
+  const sonda = document.createElement('div');
+sonda.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100lvh;visibility:hidden;pointer-events:none';
+document.body.appendChild(sonda);
+
+const PRUEBA_BARRA = 0;   // pon 56 para probar en el emulador; déjalo en 0 al publicar
+
+function altoBarra() {
+  if (innerWidth > 768) return 0;
+  return PRUEBA_BARRA || Math.max(0, sonda.offsetHeight - innerHeight);
+}
+
   /* valores de las líneas para dejar `margen` px alrededor de la caja de la sección idx */
   function calcularMarco(idx) {
 
@@ -1529,8 +1540,13 @@ if (reticula && window.gsap) {
 
     const izq = r.left - base.left - m;
     const der = r.right - base.left + m;
-    const arr = r.top - base.top - m;
-    const aba = r.bottom - base.top + m;
+    const barra = altoBarra();
+const arr = r.top - base.top - m + barra;          // h1 baja el alto de la barra
+let aba = r.bottom - base.top + m;
+
+if (innerWidth <= 768) {
+  aba = Math.min(aba, H - barra - innerWidth * 0.1);   // h2 sube el alto de la barra
+}
 
     return {
       v1: { angulo: 0, desplazamiento: (izq - W / 2) / W },
