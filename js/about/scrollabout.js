@@ -1544,7 +1544,7 @@ if (reticula && window.gsap) {
     let aba = r.bottom - base.top + m;
 
     if (innerWidth <= 768) {
-      aba = Math.min(aba, H - altoBarra() - innerWidth * 0.05);   // solo h2 sube
+      aba = Math.min(aba, H - altoBarra() - innerWidth * 0.02);   // solo h2 sube
     }
 
     return {
