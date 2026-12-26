@@ -251,6 +251,7 @@ body.nav-fondo .barra_nav {
   }
 
   .cont_menu {
+
     // botón "Talk me": invertido (blanco con texto azul)
     .boton_contact {
       background-color: $c-white;
@@ -569,20 +570,20 @@ body.nav-fondo .barra_nav {
             transition: opacity 0.2s ease;
           }
 
-          input:checked ~ .lang-radio {
+          input:checked~.lang-radio {
             border-color: #2d5bff;
           }
 
-          input:checked ~ .lang-radio::after {
+          input:checked~.lang-radio::after {
             opacity: 1;
             transform: scale(1);
           }
 
-          input:checked ~ .lang-name {
+          input:checked~.lang-name {
             color: #2d5bff;
           }
 
-          input:checked ~ .lang-flag {
+          input:checked~.lang-flag {
             opacity: 1;
           }
         }
@@ -789,20 +790,20 @@ body.nav-fondo .barra_nav {
             transition: opacity 0.2s ease;
           }
 
-          input:checked ~ .lang-radio {
+          input:checked~.lang-radio {
             border-color: #2d5bff;
           }
 
-          input:checked ~ .lang-radio::after {
+          input:checked~.lang-radio::after {
             opacity: 1;
             transform: scale(1);
           }
 
-          input:checked ~ .lang-name {
+          input:checked~.lang-name {
             color: #2d5bff;
           }
 
-          input:checked ~ .lang-flag {
+          input:checked~.lang-flag {
             opacity: 1;
           }
         }
@@ -896,7 +897,7 @@ body.nav-fondo .barra_nav {
     overflow: hidden; // solo se mueve por código (scrollIntoView)
     background: #fff;
 
-    > section {
+    >section {
       position: relative;
       width: 100vw;
       height: 100vh;
@@ -1321,6 +1322,7 @@ body.nav-fondo .barra_nav {
   }
 
   .seccion_tubo {
+
     // capa fija compartida por las 4 secciones; el JS controla su opacidad
     .escena-tubo {
       position: fixed;
@@ -1443,7 +1445,7 @@ body.nav-fondo .barra_nav {
     overflow: hidden;
 
     canvas {
-      
+
       position: absolute;
       top: 0;
       left: 0;
@@ -1638,6 +1640,16 @@ body.nav-fondo .barra_nav {
   }
 
   .abautmepage {
+
+    .contenedorproyectos,
+    .contenedorproyectos>section,
+    .secciondos,
+    .seccionuno,
+    .seccionuno #escena3d,
+    .reticula-svg {
+      height: 100dvh;
+    }
+
     .seccionuno {
       .barra_nav {
         z-index: 1000;
@@ -1899,20 +1911,20 @@ body.nav-fondo .barra_nav {
                   transition: opacity 0.2s ease;
                 }
 
-                input:checked ~ .lang-radio {
+                input:checked~.lang-radio {
                   border-color: #2d5bff;
                 }
 
-                input:checked ~ .lang-radio::after {
+                input:checked~.lang-radio::after {
                   opacity: 1;
                   transform: scale(1);
                 }
 
-                input:checked ~ .lang-name {
+                input:checked~.lang-name {
                   color: #2d5bff;
                 }
 
-                input:checked ~ .lang-flag {
+                input:checked~.lang-flag {
                   opacity: 1;
                 }
               }
@@ -2117,20 +2129,20 @@ body.nav-fondo .barra_nav {
                   transition: opacity 0.2s ease;
                 }
 
-                input:checked ~ .lang-radio {
+                input:checked~.lang-radio {
                   border-color: #2d5bff;
                 }
 
-                input:checked ~ .lang-radio::after {
+                input:checked~.lang-radio::after {
                   opacity: 1;
                   transform: scale(1);
                 }
 
-                input:checked ~ .lang-name {
+                input:checked~.lang-name {
                   color: #2d5bff;
                 }
 
-                input:checked ~ .lang-flag {
+                input:checked~.lang-flag {
                   opacity: 1;
                 }
               }
@@ -2171,11 +2183,12 @@ body.nav-fondo .barra_nav {
       align-items: flex-start;
 
       .contenido-central {
+        margin-top: 12dvh;
+        height: calc(100% - 12dvh - 16px); // 15px del marco + 1px para que se vea la línea
         position: static;
         flex-direction: column;
         width: 80vw;
-        height: 77vh;
-        margin: 13vh 0 0 0;
+        margin: 12vh 0 0 0;
 
         // texto primero
         .cont_parrafossecciondos {
@@ -2275,48 +2288,48 @@ body.nav-fondo .barra_nav {
     }
 
     #section_diez {
-    .contenido-texto {
-      position: relative;
-      display: flex;
-      justify-content: center;
-      /* Centra horizontalmente */
-      align-items: center;
-      flex-direction: column; // apila los dos párrafos
-      justify-content: space-between; // uno arriba, otro abajo
-      width: 100%;
-      height: 100%;
-      padding: 12vh 2vw 5vh 2vw;
-      box-sizing: border-box;
-      z-index: 999;
-      pointer-events: none; // no bloquea la interacción con la nube 3D
-       border: solid 1px black;      // solo para depurar
-
-      p {
-        margin: 0;
-        color: $colorp;
+      .contenido-texto {
         position: relative;
-        z-index: 100;
-        font-family: "light";
-      }
+        display: flex;
+        justify-content: center;
+        /* Centra horizontalmente */
+        align-items: center;
+        flex-direction: column; // apila los dos párrafos
+        justify-content: space-between; // uno arriba, otro abajo
+        width: 100%;
+        height: 100%;
+        padding: 12vh 2vw 5vh 2vw;
+        box-sizing: border-box;
+        z-index: 999;
+        pointer-events: none; // no bloquea la interacción con la nube 3D
+        border: solid 1px black; // solo para depurar
 
-      strong {
-        font-family: "bold"; // en tu imagen "UNE" y "PUNTO" se ven más gruesos
-        font-weight: normal;
-      }
+        p {
+          margin: 0;
+          color: $colorp;
+          position: relative;
+          z-index: 100;
+          font-family: "light";
+        }
 
-      .parr-superior {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: 80%;
-        font-size: 4vw;
-        line-height: 1.25;
-        letter-spacing: 0.04em;
-        text-align: center;
+        strong {
+          font-family: "bold"; // en tu imagen "UNE" y "PUNTO" se ven más gruesos
+          font-weight: normal;
+        }
+
+        .parr-superior {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          width: 80%;
+          font-size: 4vw;
+          line-height: 1.25;
+          letter-spacing: 0.04em;
+          text-align: center;
+        }
       }
     }
-  }
 
     #section_oncee {
       .contenido-texto {
@@ -2981,20 +2994,20 @@ body.nav-fondo .barra_nav {
                   transition: opacity 0.2s ease;
                 }
 
-                input:checked ~ .lang-radio {
+                input:checked~.lang-radio {
                   border-color: #2d5bff;
                 }
 
-                input:checked ~ .lang-radio::after {
+                input:checked~.lang-radio::after {
                   opacity: 1;
                   transform: scale(1);
                 }
 
-                input:checked ~ .lang-name {
+                input:checked~.lang-name {
                   color: #2d5bff;
                 }
 
-                input:checked ~ .lang-flag {
+                input:checked~.lang-flag {
                   opacity: 1;
                 }
               }
@@ -3199,20 +3212,20 @@ body.nav-fondo .barra_nav {
                   transition: opacity 0.2s ease;
                 }
 
-                input:checked ~ .lang-radio {
+                input:checked~.lang-radio {
                   border-color: #2d5bff;
                 }
 
-                input:checked ~ .lang-radio::after {
+                input:checked~.lang-radio::after {
                   opacity: 1;
                   transform: scale(1);
                 }
 
-                input:checked ~ .lang-name {
+                input:checked~.lang-name {
                   color: #2d5bff;
                 }
 
-                input:checked ~ .lang-flag {
+                input:checked~.lang-flag {
                   opacity: 1;
                 }
               }
