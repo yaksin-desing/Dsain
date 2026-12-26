@@ -1811,7 +1811,7 @@ body.nav-fondo .barra_nav .cont_menu .contd_menu .cont_boton_menu:hover {
   }
   .abautmepage #section_tres .contenido-central {
     margin-top: 12dvh;
-    height: calc(100% - 12dvh - 16px);
+    height: calc(100% - 12dvh - 10vw);
     position: static;
     flex-direction: column;
     width: 80vw;

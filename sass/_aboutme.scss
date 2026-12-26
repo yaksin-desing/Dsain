@@ -2184,7 +2184,7 @@ body.nav-fondo .barra_nav {
 
       .contenido-central {
         margin-top: 12dvh;
-        height: calc(100% - 12dvh - 16px); // 15px del marco + 1px para que se vea la línea
+        height: calc(100% - 12dvh - 10vw); // 15px del marco + 1px para que se vea la línea
         position: static;
         flex-direction: column;
         width: 80vw;
