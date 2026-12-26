@@ -2,7 +2,7 @@
    ANIMACIONES — CONFIGURACIÓN CENTRAL (página About me)
 
    Cargar como script CLÁSICO, antes de los módulos:
-     <script src="../js/animaciones.js"></script>
+     <script src="../js/about/animaciones.js"></script>
 
    Todos los tiempos están en segundos, salvo los marcados (ms).
    Los índices de sección empiezan en 0:
@@ -89,12 +89,9 @@
         }
       ],
 
-            /* margen de la retícula en la sección 2, según el ancho de pantalla.
-         v = fracción del ANCHO a cada lado del centro (líneas verticales)
-         h = fracción del ALTO a cada lado del centro (líneas horizontales)
-         se usa el primer corte cuyo `hasta` es mayor o igual al ancho de la ventana */
       /* px entre el título de la sección 2 y las líneas
-         x = a los lados · y = arriba y abajo */
+         x = a los lados · y = arriba y abajo
+         se usa el primer corte cuyo `hasta` es mayor o igual al ancho de la ventana */
       margenIntro: [
         { hasta: 480,      x: 30,  y: 40 },
         { hasta: 768,      x: 30,  y: 40 },
@@ -231,7 +228,7 @@
     });
   };
 
-    /* ---------------------------------------------------
+  /* ---------------------------------------------------
      PAUSA DE ESCENAS EN EL PIE DE PÁGINA
   --------------------------------------------------- */
   const FOOTER = 12;
@@ -255,6 +252,65 @@
       alCambiar(e);
     });
   };
+
+  /* ---------------------------------------------------
+     CENTRADO DE LA RETÍCULA CON EL TÍTULO (sección 2)
+  --------------------------------------------------- */
+  const peso = { v: 0 };   // 1 = corrección activa
+
+  // se registra de inmediato para no perder el primer cambio de sección
+  window.addEventListener('secciones:cambio', (e) => {
+    const v = e.detail.seccion === 1 ? 1 : 0;
+    if (window.gsap) {
+      gsap.to(peso, { v, duration: 0.6, ease: 'power2.inOut', overwrite: true });
+    } else {
+      peso.v = v;
+    }
+  });
+
+  // GSAP y los elementos se usan cuando la página ya cargó
+  document.addEventListener('DOMContentLoaded', () => {
+    const seccion = document.querySelector('#section_dos');
+    const svg = document.querySelector('.reticula-svg');
+    if (!seccion || !svg || !window.gsap) return;
+
+    const titulo = seccion.querySelector('.title > p:first-child');
+    const h1 = svg.querySelector('#linea-h1');
+    const h2 = svg.querySelector('#linea-h2');
+    const grupos = svg.querySelectorAll('.grupo-horizontal, .grupo-puntos');
+    let activo = false;
+
+    const centroLinea = (linea) => {
+      const b = linea.getBBox();
+      return b.y + b.height / 2;
+    };
+
+    gsap.ticker.add(() => {
+      if (peso.v === 0 || !h1.getAttribute('d') || !h2.getAttribute('d')) {
+        if (activo) {
+          grupos.forEach(g => g.removeAttribute('transform'));
+          activo = false;
+        }
+        return;
+      }
+
+      const m = svg.getScreenCTM();
+      if (!m) return;
+
+      // centro del título dentro de su sección (no le afecta el scroll)
+      const t = titulo.getBoundingClientRect();
+      const s = seccion.getBoundingClientRect();
+      const centroTitulo = t.top - s.top + t.height / 2;
+
+      // punto medio entre h1 y h2, en píxeles de pantalla
+      const centroLineas = ((centroLinea(h1) + centroLinea(h2)) / 2) * m.d + m.f;
+
+      const dy = (centroTitulo - centroLineas) * peso.v;
+
+      grupos.forEach(g => g.setAttribute('transform', `translate(0 ${dy / m.d})`));
+      activo = true;
+    });
+  });
 
   window.ANIM = ANIM;
 

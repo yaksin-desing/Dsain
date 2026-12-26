@@ -1850,9 +1850,11 @@ if (reticula && window.gsap) {
       const p = e && e[parrafo.dataset.esquina];
       if (!p) return;
 
+
       const padre = (parrafo.offsetParent || document.body).getBoundingClientRect();
-      const dx = (innerWidth * AJUSTE.separacionX) / 100;
-      const dy = (innerWidth * AJUSTE.separacionY) / 100;
+      const movil = innerWidth <= 768;
+      const dx = movil ? 8 : (innerWidth * AJUSTE.separacionX) / 100;    // px en móvil
+      const dy = movil ? 8 : (innerWidth * AJUSTE.separacionY) / 100;   // px en móvil
       const [vert, horiz] = parrafo.dataset.esquina.split('-');   // 'inf' | 'sup', 'der' | 'izq'
 
       // lado del punto donde queda el texto (si no se indica, se usa el de antes)
