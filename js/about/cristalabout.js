@@ -46,7 +46,7 @@ const PULSO_SALIDA = {
   piezas: [
     // nombre del objeto en el .glb, altura del pico, frame del pico, frame final (desde el frame 1)
     { nombre: 'Salida_base_plastica', altura: 0.08, pico: 3, fin: 7 },
-    { nombre: 'Salida_disco_metal',   altura: 0.03, pico: 4, fin: 7 },
+    { nombre: 'Salida_disco_metal', altura: 0.03, pico: 4, fin: 7 },
   ],
   intensidad: 1,   // multiplica la altura (2 = golpe el doble de fuerte)
 };
@@ -247,22 +247,22 @@ const DEF = {
          Lo que no escribas en un rango se toma de 'escritorio'. */
       camara: {
         escritorio: {
-          seccion10: { x: 0, y: 0, z: 1,    delay: 0, velocidad: 1 },
-          seccion11: { x: 0, y: 0, z: 1.6,  delay: 0, velocidad: 1 },
+          seccion10: { x: 0, y: 0, z: 1, delay: 0, velocidad: 1 },
+          seccion11: { x: 0, y: 0, z: 1.6, delay: 0, velocidad: 1 },
           seccion12: { x: 0, y: 0, z: 1.25, delay: 0, velocidad: 1 }
         },
         tablet: {                       // valores de partida: sin probar en pantalla real
-          seccion10: { x: 0, y: 0, z: 1,    delay: 0, velocidad: 1 },
-          seccion11: { x: 0, y: 0, z: 1.3,  delay: 0, velocidad: 1 },
+          seccion10: { x: 0, y: 0, z: 1, delay: 0, velocidad: 1 },
+          seccion11: { x: 0, y: 0, z: 1.3, delay: 0, velocidad: 1 },
           seccion12: { x: 0, y: 0, z: 1.05, delay: 0, velocidad: 1 }
         },
         movil: {
-          seccion10: { x: 0, y: 0, z: 1,    delay: 0, velocidad: 1 },
+          seccion10: { x: 0, y: 0, z: 1, delay: 0, velocidad: 1 },
           seccion11: { x: 0, y: 0, z: 0.99, delay: 0, velocidad: 1 },
           seccion12: { x: 0, y: 0, z: 0.78, delay: 0, velocidad: 1 }
         },
         movilChico: {
-          seccion10: { x: 0, y: 0, z: 1,    delay: 0, velocidad: 1 },
+          seccion10: { x: 0, y: 0, z: 1, delay: 0, velocidad: 1 },
           seccion11: { x: 0, y: 0.2, z: 0.70, delay: 0, velocidad: 1 },
           seccion12: { x: 0, y: 0, z: 0.78, delay: 0, velocidad: 1 }
         }
@@ -272,11 +272,11 @@ const DEF = {
       radioMax: 0.7,          // las esferas más grandes se encogen a este radio para caber en el cuello
       /* final del tubo: CUÁNDO empieza la esfera a encogerse y CUÁNTO tarda en desaparecer */
       finTubo: 1,           // altura (en metros de Blender) por encima del disco de salida donde empieza a encogerse
-                              //   (más = antes, más arriba en el tubo · 0 = justo al tocar el disco · el disco está ~0.25 bajo el centro de la cámara de cristal)
+      //   (más = antes, más arriba en el tubo · 0 = justo al tocar el disco · el disco está ~0.25 bajo el centro de la cámara de cristal)
       desvanecer: 0.2        // segundos que tarda cada esfera en encogerse hasta desaparecer (más = más lento)
     },
 
-        /* pantalla LED de la salida (plano 'Pantalla_LED' del modelo) */
+    /* pantalla LED de la salida (plano 'Pantalla_LED' del modelo) */
     pantalla: {
       activa: true,
       objeto: 'Pantalla_LED',   // nombre del plano en el .glb
@@ -288,11 +288,11 @@ const DEF = {
       negrita: true,           // true = letras más gruesas
       punto: 0.4,               // tamaño del LED (0.5 = se tocan entre sí)
       direccion: 'left',        // 'left' = de derecha a izquierda · 'right' = de izquierda a derecha
-mensajes: {
-  es: ['ENTREVISTAS + MÉTRICAS', 'DATOS > INSIGHTS', 'INSIGHTS > DISEÑO', 'UX/UI CON SENTIDO'],
-  en: ['INTERVIEWS + METRICS', 'DATA > INSIGHTS', 'INSIGHTS > DESIGN', 'MEANINGFUL UX/UI'],
-  fr: ['ENTRETIENS + MÉTRIQUES', 'DONNÉES > INSIGHTS', 'INSIGHTS > DESIGN', 'UX/UI AVEC SENS']
-}
+      mensajes: {
+        es: ['ENTREVISTAS + MÉTRICAS', 'DATOS > INSIGHTS', 'INSIGHTS > DISEÑO', 'UX/UI CON SENTIDO'],
+        en: ['INTERVIEWS + METRICS', 'DATA > INSIGHTS', 'INSIGHTS > DESIGN', 'MEANINGFUL UX/UI'],
+        fr: ['ENTRETIENS + MÉTRIQUES', 'DONNÉES > INSIGHTS', 'INSIGHTS > DESIGN', 'UX/UI AVEC SENS']
+      }
     },
 
     /* monedas: cada esfera que llega al final del tubo se convierte en una moneda */
@@ -864,7 +864,7 @@ function iniciar(cont) {
           pintarFondo();
           dibujar();
         }
-      }).catch(() => {});
+      }).catch(() => { });
     }
 
     log('renderer montado');
@@ -1215,8 +1215,8 @@ function iniciar(cont) {
 
         const J = -(1 + e) * vn / (1 / a.m + 1 / b.m);
 
-        a.v.x -= J * nx / a.m;  a.v.y -= J * ny / a.m;  a.v.z -= J * nz / a.m / zp;
-        b.v.x += J * nx / b.m;  b.v.y += J * ny / b.m;  b.v.z += J * nz / b.m / zp;
+        a.v.x -= J * nx / a.m; a.v.y -= J * ny / a.m; a.v.z -= J * nz / a.m / zp;
+        b.v.x += J * nx / b.m; b.v.y += J * ny / b.m; b.v.z += J * nz / b.m / zp;
 
         const giro = Math.min(3, -vn / 150);
 
@@ -1239,7 +1239,7 @@ function iniciar(cont) {
     const vh = 2 * Math.tan(THREE.MathUtils.degToRad(19)) * 11;
     return { vh, vw: vh * W / H, s: H / vh };
   }
-    /* factor de tamaño de las esferas según el dispositivo (mismo criterio que el embudo: vertical = móvil) */
+  /* factor de tamaño de las esferas según el dispositivo (mismo criterio que el embudo: vertical = móvil) */
   function escalaEsferas() {
     const e = C.nube.escala;
     if (typeof e === 'number') return e;
@@ -1296,7 +1296,7 @@ function iniciar(cont) {
       if (q < 0.3) r = 0.27 + Math.random() * 0.12;
       else if (q < 0.8) r = 0.42 + Math.random() * 0.18;
       else r = 0.66 + Math.random() * 0.21;
-            radios.push(r * escalaEsferas());
+      radios.push(r * escalaEsferas());
     }
 
     radios.sort((a, b) => a - b);
@@ -1475,7 +1475,7 @@ function iniciar(cont) {
     }
   }
 
-    /* pantalla LED de la salida: matriz de puntos con textos por idioma */
+  /* pantalla LED de la salida: matriz de puntos con textos por idioma */
   function crearPantallaLed(raiz) {
 
     const P = C.nube.pantalla;
@@ -1531,7 +1531,7 @@ function iniciar(cont) {
 
           if (!o.isMesh) return;
 
-                    /* la pantalla LED tiene su propio material: que ningún otro código lo pise */
+          /* la pantalla LED tiene su propio material: que ningún otro código lo pise */
           if (o.name === C.nube.pantalla.objeto) {
             o.userData.tipo = 'pantalla';
             o.frustumCulled = false;
@@ -1542,10 +1542,10 @@ function iniciar(cont) {
 
           o.userData.tipo = n.includes('fondo') ? 'fondo'
             : n.includes('plataforma') ? 'plano'
-            : n.includes('cristal') ? 'cristal'
-            : n.includes('metal') ? 'cromo'
-            : n.includes('luz') ? 'luz'
-            : 'plastico';
+              : n.includes('cristal') ? 'cristal'
+                : n.includes('metal') ? 'cromo'
+                  : n.includes('luz') ? 'luz'
+                    : 'plastico';
 
           o.frustumCulled = false;
         });
@@ -1614,7 +1614,7 @@ function iniciar(cont) {
 
     glb.traverse((o) => {
       if (!o.isMesh) return;
-            o.material = (o.userData.tipo === 'pantalla' && led) ? led.material : (M[o.userData.tipo] || M.plastico);
+      o.material = (o.userData.tipo === 'pantalla' && led) ? led.material : (M[o.userData.tipo] || M.plastico);
 
       /* con el estudio activo, el plano 'Fondo_blanco' del modelo se oculta */
       if (o.userData.tipo === 'fondo') o.visible = !estudio.visible;
@@ -1882,7 +1882,7 @@ function iniciar(cont) {
       const k = clamp01((c.t - (M.vida - M.desvanecer)) / M.desvanecer);
       const fin = 1 - k * k * (3 - 2 * k);
 
-      c.obj.scale.setScalar(Math.max(1e-4,       M.diametro * escalaEsferas() * U * crece * fin));
+      c.obj.scale.setScalar(Math.max(1e-4, M.diametro * escalaEsferas() * U * crece * fin));
 
       if (c.t >= M.vida) quitarMoneda(i);
     }
@@ -2000,7 +2000,7 @@ function iniciar(cont) {
     /* tamaño: las grandes se encogen para caber en el cuello */
     for (const o of oct) {
 
-            const rObj = flujo.on ? Math.min(o.r0, F.radioMax * escalaEsferas()) : o.r0;
+      const rObj = flujo.on ? Math.min(o.r0, F.radioMax * escalaEsferas()) : o.r0;
 
       if (o.r !== rObj) {
         o.r += (rObj - o.r) * Math.min(1, dt * 3);
@@ -2515,13 +2515,10 @@ function iniciar(cont) {
       if (k >= 1) s.mesh.visible = false;
     }
 
-    /* cursor en el plano z = 0 */
-    /* en móvil, desde la sección 10 (embudo activo) el dedo no empuja las esferas */
-const esMovil = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
-const bloqueado = esMovil && !!(caida && caida.g);
+    /* en móvil el dedo no empuja las esferas (desde la sección 9 en adelante) */
+    const esMovil = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
 
-const interactua = !bloqueado && raton.hay && (Math.abs(raton.x) < 0.99 || Math.abs(raton.y) < 0.99);
-    const mwx = raton.x * caja.vw / 2;
+    const interactua = !esMovil && raton.hay && (Math.abs(raton.x) < 0.99 || Math.abs(raton.y) < 0.99); const mwx = raton.x * caja.vw / 2;
     const mwy = raton.y * caja.vh / 2;
 
     /* sección 10: el embudo sube / baja */
@@ -2639,7 +2636,7 @@ const interactua = !bloqueado && raton.hay && (Math.abs(raton.x) < 0.99 || Math.
     raf = null;
   }
 
-    function congelar() {
+  function congelar() {
 
     if (!activo) return;
 
@@ -2949,7 +2946,7 @@ const interactua = !bloqueado && raton.hay && (Math.abs(raton.x) < 0.99 || Math.
     tReset = setTimeout(reiniciar, 650);
   }
 
-   function alCambiarSeccion(e) {
+  function alCambiarSeccion(e) {
 
     const s = e.detail && e.detail.seccion;
 
