@@ -146,7 +146,7 @@ const DEF = {
       altura: 0.44          // posición vertical del foco de luz (0 = arriba, 1 = abajo)
     },
 
-    cantidad: { escritorio: 90, movil: 50 },
+    cantidad: { escritorio: 90, movil: 40 },
     escala: { escritorio: 1, movil: 0.5 },
     y: 0,
     probCristal: 0.55,      // proporción de esferas de cristal; el resto son de plástico (1 = todas de cristal)
@@ -257,13 +257,13 @@ const DEF = {
           seccion12: { x: 0, y: 0, z: 1.05, delay: 0, velocidad: 1 }
         },
         movil: {
-          seccion10: { x: 0, y: 0, z: 1, delay: 0, velocidad: 1 },
-          seccion11: { x: 0, y: 0, z: 0.99, delay: 0, velocidad: 1 },
+          seccion10: { x: 0, y: 0, z: 1, delay: 0, velocidad: 0.5 },
+          seccion11: { x: 0.1, y: 0.1, z: 0.70, delay: 0, velocidad: 1 },
           seccion12: { x: 0, y: 0, z: 0.78, delay: 0, velocidad: 1 }
         },
         movilChico: {
-          seccion10: { x: 0, y: 0, z: 1, delay: 0, velocidad: 1 },
-          seccion11: { x: 0, y: 0.2, z: 0.70, delay: 0, velocidad: 1 },
+          seccion10: { x: 0, y: 0, z: 1, delay: 0, velocidad: 0.5 },
+          seccion11: { x: 0.1, y: 0.1, z: 0.70, delay: 0, velocidad: 1 },
           seccion12: { x: 0, y: 0, z: 0.78, delay: 0, velocidad: 1 }
         }
       },
