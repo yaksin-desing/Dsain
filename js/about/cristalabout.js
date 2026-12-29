@@ -2516,7 +2516,11 @@ function iniciar(cont) {
     }
 
     /* cursor en el plano z = 0 */
-    const interactua = raton.hay && (Math.abs(raton.x) < 0.99 || Math.abs(raton.y) < 0.99);
+    /* en móvil, desde la sección 10 (embudo activo) el dedo no empuja las esferas */
+const esMovil = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
+const bloqueado = esMovil && !!(caida && caida.g);
+
+const interactua = !bloqueado && raton.hay && (Math.abs(raton.x) < 0.99 || Math.abs(raton.y) < 0.99);
     const mwx = raton.x * caja.vw / 2;
     const mwy = raton.y * caja.vh / 2;
 

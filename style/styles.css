@@ -1810,7 +1810,6 @@ body.nav-fondo .barra_nav .cont_menu .contd_menu .cont_boton_menu:hover {
     align-items: flex-start;
   }
   .abautmepage #section_tres .contenido-central {
-    margin-top: 12dvh;
     height: calc(100% - 12dvh - 20vw);
     position: static;
     flex-direction: column;
@@ -3272,6 +3271,21 @@ body.nav-fondo .barra_nav .cont_menu .contd_menu .cont_boton_menu:hover {
     height: 100% !important;
     background: transparent !important;
     pointer-events: none;
+  }
+}
+@media (max-width: 768px) {
+  .abautmepage .contenedorproyectos,
+  .abautmepage .contenedorproyectos > section,
+  .abautmepage .secciondos,
+  .abautmepage .seccionuno,
+  .abautmepage .seccionuno #escena3d,
+  .abautmepage .reticula-svg {
+    height: 100dvh;
+  }
+}
+@media (max-width: 768px), (pointer: coarse) {
+  body.abautmepage .cursorp {
+    display: none;
   }
 }
 .scroll-contents {

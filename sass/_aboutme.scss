@@ -2184,7 +2184,6 @@ body.nav-fondo .barra_nav {
       align-items: flex-start;
 
       .contenido-central {
-        margin-top: 12dvh;
         height: calc(100% - 12dvh - 20vw); // 15px del marco + 1px para que se vea la línea
         position: static;
         flex-direction: column;
@@ -3248,5 +3247,24 @@ body.nav-fondo .barra_nav {
     #section_once {
       @include footer-vertical(5vw, 2vw, 1.6vw, 4vh);
     }
+  }
+}
+
+@media (max-width: 768px) {
+  .abautmepage {
+    .contenedorproyectos,
+    .contenedorproyectos > section,
+    .secciondos,
+    .seccionuno,
+    .seccionuno #escena3d,
+    .reticula-svg {
+      height: 100dvh;
+    }
+  }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  body.abautmepage .cursorp {
+    display: none;
   }
 }
