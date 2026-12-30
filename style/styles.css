@@ -2025,7 +2025,7 @@ body.nav-fondo .barra_nav .cont_menu .contd_menu .cont_boton_menu:hover {
     align-items: center;
     width: 100%;
     height: 100%;
-    padding: 3.7vw;
+    padding: 4vw;
   }
   .abautmepage #section_once .cont_footer .contenedor_uno {
     display: flex;
@@ -2042,7 +2042,7 @@ body.nav-fondo .barra_nav .cont_menu .contd_menu .cont_boton_menu:hover {
   }
   .abautmepage #section_once .cont_footer .contenedor_uno .conten_uno h2 {
     width: 100%;
-    padding-top: 7vh;
+    padding-top: 0;
     padding-bottom: 4vh;
     font-family: "Regular";
     font-size: 7vw;
@@ -2470,7 +2470,7 @@ body.nav-fondo .barra_nav .cont_menu .contd_menu .cont_boton_menu:hover {
     align-items: center;
     width: 100%;
     height: 100%;
-    padding: 3.7vw;
+    padding: 4vw;
   }
   .abautmepage #section_once .cont_footer .contenedor_uno {
     display: flex;
@@ -2487,7 +2487,7 @@ body.nav-fondo .barra_nav .cont_menu .contd_menu .cont_boton_menu:hover {
   }
   .abautmepage #section_once .cont_footer .contenedor_uno .conten_uno h2 {
     width: 100%;
-    padding-top: 7vh;
+    padding-top: 0;
     padding-bottom: 4vh;
     font-family: "Regular";
     font-size: 6vw;
@@ -3103,7 +3103,7 @@ body.nav-fondo .barra_nav .cont_menu .contd_menu .cont_boton_menu:hover {
     align-items: center;
     width: 100%;
     height: 100%;
-    padding: 3.7vw;
+    padding: 4vw;
   }
   .abautmepage #section_once .cont_footer .contenedor_uno {
     display: flex;
@@ -3120,7 +3120,7 @@ body.nav-fondo .barra_nav .cont_menu .contd_menu .cont_boton_menu:hover {
   }
   .abautmepage #section_once .cont_footer .contenedor_uno .conten_uno h2 {
     width: 100%;
-    padding-top: 4vh;
+    padding-top: 0;
     padding-bottom: 4vh;
     font-family: "Regular";
     font-size: 5vw;

@@ -88,7 +88,7 @@ const ESCENAS = [
     },
 
     // modelo
-    modelo: '../../src/objt/aboutme/ux_ui_glass_scene.glb',
+    modelo: new URL('../../src/objt/aboutme/ux_ui_glass_scene.glb', import.meta.url).href,
     ajuste: { ancho: 2.4 }, // escala automática al ancho (unidades del portal)
     posicion: [0, -0.7, -2], // x, y, z (z negativo = hacia adentro)
 
@@ -280,7 +280,7 @@ const ESCENAS = [
       color: '#0a1670'
     },
     // modelo
-    modelo: '../../src/objt/aboutme/uxResearch_Vidrio.glb',
+    modelo: new URL('../../src/objt/aboutme/uxResearch_Vidrio.glb', import.meta.url).href,
     ajuste: { ancho: 2.4 }, // escala automática al ancho (unidades del portal)
     posicion: [0, -0.7, -2], // x, y, z (z negativo = hacia adentro)
 
@@ -472,7 +472,7 @@ const ESCENAS = [
       color: '#0a1670'
     },
        // modelo
-    modelo: '../../src/objt/aboutme/uxWriting_Vidrio.glb',
+    modelo: new URL('../../src/objt/aboutme/uxWriting_Vidrio.glb', import.meta.url).href,
     ajuste: { ancho: 2.4 }, // escala automática al ancho (unidades del portal)
     posicion: [0, -0.7, -2], // x, y, z (z negativo = hacia adentro)
 
@@ -664,7 +664,7 @@ const ESCENAS = [
       color: '#0a1670'
     },
     // modelo
-    modelo: '../../src/objt/aboutme/devCreativo_Vidrio.glb',
+    modelo: new URL('../../src/objt/aboutme/devCreativo_Vidrio.glb', import.meta.url).href,
     ajuste: { ancho: 2.4 }, // escala automática al ancho (unidades del portal)
     posicion: [0, -0.7, -2], // x, y, z (z negativo = hacia adentro)
 
