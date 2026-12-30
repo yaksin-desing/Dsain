@@ -258,12 +258,12 @@ const DEF = {
         },
         movil: {
           seccion10: { x: 0, y: 0, z: 1, delay: 0, velocidad: 0.5 },
-          seccion11: { x: 0.1, y: 0.1, z: 0.70, delay: 0, velocidad: 1 },
+          seccion11: { x: 0.1, y: 0, z: 0.70, delay: 0, velocidad: 1 },
           seccion12: { x: 0, y: 0, z: 0.78, delay: 0, velocidad: 1 }
         },
         movilChico: {
           seccion10: { x: 0, y: 0, z: 1, delay: 0, velocidad: 0.5 },
-          seccion11: { x: 0.1, y: 0.1, z: 0.70, delay: 0, velocidad: 1 },
+          seccion11: { x: 0.1, y: 0, z: 0.70, delay: 0, velocidad: 1 },
           seccion12: { x: 0, y: 0, z: 0.78, delay: 0, velocidad: 1 }
         }
       },
