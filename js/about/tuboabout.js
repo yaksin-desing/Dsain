@@ -876,7 +876,7 @@ const TUBO = {
     // luces: true,       // pon false para anular las luces directas de todas las escenas
     // entrada: { duracion: 1.4, ease: 'power3.inOut' },
     // salida: { duracion: 1.0, ease: 'power3.inOut' },
-    // salirConScroll: true,  // rueda hacia atrás dentro del portal vuelve al tubo
+    salirConScroll: !window.matchMedia('(max-width: 700px)').matches,  // rueda hacia atrás dentro del portal vuelve al tubo
     // bloqueoScroll: 400,    // ms que se ignora la rueda tras salir
     // orbita: {              // giro de la escena arrastrando con el mouse
     //   habilitada: true,
@@ -935,6 +935,100 @@ const TUBO = {
     margen: 1.02
   }
 };
+
+/* =========================================================
+   BOTÓN "SALIR" (solo móvil)
+   ========================================================= */
+
+const estiloSalir = document.createElement('style');
+
+
+
+estiloSalir.textContent = `
+@font-face {
+  font-family: "SalirMedium";
+  src: url("${new URL('../../src/fonts/Panchang-Medium.woff2', import.meta.url).href}") format("woff2");
+  font-display: swap;
+}
+.boton-salir {
+  position: fixed;
+  left: 50%;
+  bottom: -17vh;
+  width: 27vh;
+  height: 27vh;
+  padding: 0 0 15vh;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #0004ee;
+  font: 700 4.7vw "SalirMedium";
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 1001;
+  -webkit-tap-highlight-color: transparent;
+  transform: translate(-50%, 20vh);
+  visibility: hidden;
+  transition: transform .5s ease, visibility 0s .5s;
+}
+.boton-salir.visible {
+  transform: translate(-50%, 0);
+  visibility: visible;
+  transition: transform .5s ease;
+}
+.boton-salir i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .36);
+  animation: onda-salir 3s infinite ease-out;
+  z-index: -1;
+}
+.boton-salir i:nth-of-type(2) { animation-delay: .5s; }
+.boton-salir i:nth-of-type(3) { animation-delay: 1s; }
+@keyframes onda-salir {
+  from { transform: scale(1); opacity: 1; }
+  to { transform: scale(1.5); opacity: 0; }
+}
+@media (max-width: 700px) {
+  .boton-salir { display: flex; }
+}
+`;
+
+document.head.appendChild(estiloSalir);
+
+const botonSalir = document.createElement('button');
+botonSalir.type = 'button';
+botonSalir.className = 'boton-salir';
+botonSalir.innerHTML = '<span></span><i></i><i></i><i></i>';
+document.body.appendChild(botonSalir);
+
+let accionSalir = null;
+
+// evita que el toque llegue a la escena 3D
+['pointerdown', 'pointerup', 'touchstart', 'touchend'].forEach((tipo) => {
+  botonSalir.addEventListener(tipo, (e) => e.stopPropagation(), { passive: true });
+});
+
+botonSalir.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const accion = accionSalir;
+  ocultarBotonSalir();
+  if (accion) accion();
+});
+
+function mostrarBotonSalir(alSalir) {
+  const textos = { es: 'Salir', en: 'Exit', fr: 'Quitter' };
+  accionSalir = alSalir;
+  botonSalir.querySelector('span').textContent =
+    textos[localStorage.getItem('lang')] || textos.en;
+  botonSalir.classList.add('visible');
+}
+
+function ocultarBotonSalir() {
+  accionSalir = null;
+  botonSalir.classList.remove('visible');
+}
 
 
 const cont = document.querySelector(TUBO.contenedor);
@@ -1652,9 +1746,34 @@ function iniciar(cont) {
       inclinacion.objetivoY = 0;
 
       aplicarTubo();
+            mostrarBotonSalir(() => portales.salir());
     },
 
-    alSalir: () => { }
+        alSalir: () => ocultarBotonSalir()
+  });
+
+    /* ---------- móvil: dentro de una escena solo se sale con el botón ---------- */
+
+  const esMovil = window.matchMedia('(max-width: 700px)');
+
+  function bloquearScroll(e) {
+
+    if (!esMovil.matches || portales.activo() === -1) return;
+
+    if (botonSalir.contains(e.target)) return;
+
+    if (e.type !== 'touchstart' && e.type !== 'touchend' && e.cancelable) {
+      e.preventDefault();
+    }
+
+    e.stopImmediatePropagation();
+  }
+
+  ['touchstart', 'touchmove', 'touchend', 'wheel'].forEach((tipo) => {
+    window.addEventListener(tipo, bloquearScroll, {
+      capture: true,
+      passive: false
+    });
   });
 
 
@@ -2328,6 +2447,7 @@ function iniciar(cont) {
   window.addEventListener('secciones:cambio', (e) => {
 
     if (portales) portales.salir(true);
+        ocultarBotonSalir();
 
     const idx = e.detail && e.detail.seccion;
     idxActual = idx;
